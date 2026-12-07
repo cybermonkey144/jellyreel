@@ -1,0 +1,11 @@
+# Local test server: Jellyfin 12.4 with the freshly built plugin mounted in.
+#   ./build.sh && docker compose up -d      -> http://localhost:8097
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    ports: ["8097:8096"]
+    volumes:
+      - ./dev/config:/config
+      - ./dev/cache:/cache
+      - ./dev/media:/media:ro
+      - ./dev/plugin:/config/plugins/Jellyreel_0.2.0.0

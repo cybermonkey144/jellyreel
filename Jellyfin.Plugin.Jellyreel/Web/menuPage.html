@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Jellyreel</title></head>
+<body>
+<div id="wrappedPage" data-role="page" class="page type-interior" data-title="Jellyreel" style="padding:0">
+    <iframe id="wrappedFrame" title="Jellyreel" style="border:0;background:#0c0a14"></iframe>
+    <script>
+        (function () {
+            var page = document.getElementById('wrappedPage');
+            var frame = document.getElementById('wrappedFrame');
+
+            function coverScreen() {
+                if (!document.getElementById('wrappedHomeHideStyle')) {
+                    var style = document.createElement('style');
+                    style.id = 'wrappedHomeHideStyle';
+                    style.textContent = 'html.wrapped-home-open .MuiAppBar-root,'
+                        + 'html.wrapped-home-open .MuiDrawer-root,'
+                        + 'html.wrapped-home-open .mainDrawer,'
+                        + 'html.wrapped-home-open .skinHeader{visibility:hidden !important}';
+                    document.head.appendChild(style);
+                }
+                document.documentElement.classList.add('wrapped-home-open');
+                var overlay = document.getElementById('wrappedDashOverlay');
+                if (!overlay) {
+                    overlay = document.createElement('div');
+                    overlay.id = 'wrappedDashOverlay';
+                    overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:#0c0a14;display:flex;flex-direction:column;';
+                    var bar = document.createElement('div');
+                    bar.style.cssText = 'display:flex;justify-content:flex-end;padding:8px 12px;flex:0 0 auto;';
+                    var close = document.createElement('button');
+                    close.type = 'button';
+                    close.textContent = 'Close';
+                    close.style.cssText = 'font:600 14px system-ui,sans-serif;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 14px;cursor:pointer;';
+                    close.addEventListener('click', function () {
+                        overlay.remove();
+                        document.documentElement.classList.remove('wrapped-home-open');
+                        if (history.length > 1) history.back();
+                        else location.hash = '#/dashboard/plugins';
+                    });
+                    bar.appendChild(close);
+                    overlay.appendChild(bar);
+                    frame.style.cssText = 'flex:1 1 auto;border:0;width:100%;min-height:0;background:#0c0a14';
+                    overlay.appendChild(frame);
+                }
+                document.body.appendChild(overlay);
+            }
+
+            page.addEventListener('pagehide', function () {
+                var overlay = document.getElementById('wrappedDashOverlay');
+                if (overlay) overlay.remove();
+                document.documentElement.classList.remove('wrapped-home-open');
+            });
+
+            page.addEventListener('pageshow', function () {
+                coverScreen();
+                // Fetch with Jellyfin's own auth header, then hand the HTML to the iframe,
+                // so no token ever goes into a URL.
+                ApiClient.ajax({ url: ApiClient.getUrl('Wrapped/Page'), type: 'GET', dataType: 'text' })
+                    .then(function (html) { frame.srcdoc = html; });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

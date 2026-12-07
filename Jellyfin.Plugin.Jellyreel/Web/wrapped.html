@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jellyreel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0c0a14; --ink-soft:#161224; --cream:#f6efe2; --lime:#d4ff33; --pink:#ff2e88;
+  --orange:#ff6b1a; --violet:#240b52; --ultra:#14082b; --cobalt:#1b3bff;
+  --indigo:#1628b8; --mint:#32f5c0; --plum:#3a0c3b; --velvet:#351042; --sun:#ffd53d;
+  --obsidian:#0d131a; --teal:#0a1f2e;
+  --display:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth;background:var(--ink)}
+body{font-family:var(--display);color:var(--cream);background:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+b,strong{font-weight:800}
+
+/* Subtle film grain */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:40;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Top story chrome */
+.story-top{position:fixed;top:0;left:0;right:0;z-index:50;padding:12px clamp(14px,3vw,28px) 0;pointer-events:none}
+.story-bars{display:flex;gap:5px;max-width:980px;margin:0 auto 12px;pointer-events:auto}
+.story-bar{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.24);overflow:hidden;position:relative;cursor:pointer;padding:0;transition:transform .15s}
+.story-bar:hover{transform:scaleY(1.6)}
+.story-bar i{display:block;height:100%;width:0%;background:#fff;border-radius:99px;transition:width .15s linear}
+.story-bar.done i{width:100%}
+.story-bar.active i{width:var(--fill,100%)}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:980px;margin:0 auto;pointer-events:auto}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  background:rgba(12,10,20,.64);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:600;
+  transition:transform .15s,background .2s,border-color .2s;
+}
+.pill:hover{background:rgba(12,10,20,.84);border-color:rgba(255,255,255,.32);transform:translateY(-1px)}
+.pill-dot{width:8px;height:8px;border-radius:50%;background:var(--lime);flex-shrink:0}
+.pill-static{pointer-events:none}
+.top-actions{display:flex;align-items:center;gap:8px}
+.pill.is-playing .pill-dot{background:var(--pink);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.4);opacity:.5}}
+
+/* Bottom-right slide nav */
+.bottom-nav{
+  position:fixed;right:clamp(14px,3vw,26px);bottom:clamp(14px,3vw,24px);z-index:50;
+  display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;
+  background:rgba(12,10,20,.68);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.nav-btn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);transition:background .15s}
+.nav-btn:hover:not(:disabled){background:rgba(255,255,255,.24)}
+.nav-btn:disabled{opacity:.3;cursor:default}
+.slide-count{padding:0 6px;letter-spacing:.04em}
+
+/* Slide base */
+.slide{
+  min-height:100svh;scroll-snap-align:start;display:grid;place-items:center;
+  position:relative;overflow:hidden;padding:86px clamp(20px,5.5vw,68px) 74px;
+}
+.inner{width:min(860px,100%);position:relative;z-index:2}
+.slide-backdrop{
+  position:absolute;inset:-40px;background-size:cover;background-position:center;
+  filter:blur(36px) saturate(1.4);opacity:.18;pointer-events:none;z-index:0;transform:scale(1.1);
+}
+.kicker{font-size:clamp(12px,1.5vw,15px);font-weight:700;letter-spacing:.16em;text-transform:uppercase;opacity:.78;margin-bottom:14px}
+h2{font-size:clamp(32px,5vw,60px);line-height:.98;font-weight:800;letter-spacing:-.035em;margin-bottom:22px;text-wrap:balance}
+.huge{font-size:clamp(84px,18vw,204px);font-weight:800;line-height:.84;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.unit{font-size:clamp(26px,4vw,46px);font-weight:800;letter-spacing:-.025em;margin-top:8px}
+.punch{font-size:clamp(17px,2.1vw,23px);line-height:1.38;margin-top:24px;max-width:44ch;text-wrap:pretty}
+.fine{font-size:13px;opacity:.68;margin-top:16px;line-height:1.45}
+.title-xl{font-size:clamp(42px,7.5vw,92px);line-height:.94;letter-spacing:-.045em;font-weight:800}
+
+/* Reveal animations */
+.inner>*{opacity:0;transform:translateY(22px);transition:opacity .65s cubic-bezier(.2,.7,.2,1),transform .65s cubic-bezier(.2,.7,.2,1)}
+.in .inner>*{opacity:1;transform:none}
+.in .inner>*:nth-child(2){transition-delay:.08s}
+.in .inner>*:nth-child(3){transition-delay:.16s}
+.in .inner>*:nth-child(4){transition-delay:.24s}
+.in .inner>*:nth-child(5){transition-delay:.32s}
+.in .inner>*:nth-child(6){transition-delay:.4s}
+
+/* Posters */
+.poster-thumb{
+  width:44px;height:66px;border-radius:8px;object-fit:cover;display:block;flex-shrink:0;
+  box-shadow:0 6px 16px rgba(0,0,0,.28);background:rgba(12,10,20,.25);
+}
+.poster-hero{
+  width:136px;height:204px;border-radius:16px;object-fit:cover;display:block;flex-shrink:0;
+  box-shadow:0 20px 44px rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.22);
+  transform:rotate(-2.5deg);transition:transform .3s ease;
+}
+.poster-hero:hover{transform:rotate(0deg) scale(1.03)}
+.poster-mini{
+  width:72px;height:108px;border-radius:10px;object-fit:cover;display:block;
+  box-shadow:0 8px 20px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.15);
+}
+.poster-fallback{
+  display:grid;place-items:center;font-weight:800;letter-spacing:-.04em;
+  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(12,10,20,.38));
+  color:#fff;border:1px solid rgba(255,255,255,.22);text-transform:uppercase;
+}
+.poster-thumb.poster-fallback{font-size:15px}
+.poster-hero.poster-fallback{font-size:38px}
+.poster-mini.poster-fallback{font-size:20px}
+.hero-split{display:flex;align-items:center;justify-content:space-between;gap:clamp(18px,4vw,42px)}
+.hero-copy{flex:1;min-width:0}
+
+/* Cover */
+.s-cover{background:radial-gradient(circle at 20% 20%,#2e1065 0%,var(--ultra) 68%)}
+.s-cover .mega{font-size:clamp(74px,16vw,186px);line-height:.82;letter-spacing:-.06em;font-weight:800;color:var(--lime)}
+.s-cover .yr{color:var(--pink)}
+.s-cover .sub{font-size:clamp(17px,2.2vw,23px);margin-top:24px;font-weight:600;opacity:.92}
+.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;
+  background:var(--lime);color:var(--ink);font-weight:800;font-size:15px;transition:transform .15s,box-shadow .2s;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(212,255,51,.28)}
+.btn-ghost{
+  display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.24);
+  font-weight:700;font-size:15px;transition:background .15s,transform .15s;
+}
+.btn-ghost:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
+.ring{position:absolute;z-index:1;border-radius:50%;border:clamp(16px,2.8vw,34px) solid;pointer-events:none}
+.r1{width:64vmax;height:64vmax;right:-34vmax;top:-32vmax;border-color:var(--pink);border-style:dashed;animation:spin 42s linear infinite;opacity:.85}
+.r2{width:38vmax;height:38vmax;right:-8vmax;bottom:-20vmax;border-color:var(--lime);opacity:.9}
+.r3{width:18vmax;height:18vmax;left:-7vmax;bottom:-7vmax;border-color:var(--orange);opacity:.9}
+@keyframes spin{to{transform:rotate(360deg)}}
+.user-badge{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+  background:rgba(212,255,51,.15);border:1px solid rgba(212,255,51,.45);color:var(--lime);
+  font-size:13px;font-weight:700;margin-bottom:18px;
+}
+
+/* Hours + year strip */
+.s-hours{background:var(--lime);color:var(--ink)}
+.year-strip{margin-top:26px;background:rgba(12,10,20,.1);border-radius:16px;padding:14px 16px}
+.strip-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;opacity:.75;margin-bottom:10px}
+.strip-track{height:18px;border-radius:999px;background:rgba(12,10,20,.12);overflow:hidden;position:relative}
+.strip-fill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--ink),var(--pink));transition:width 1.1s cubic-bezier(.2,.7,.2,1) .3s}
+.in .strip-fill{width:var(--pct)}
+
+/* By the numbers */
+.s-grid{background:var(--cobalt);color:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:20px 22px}
+.tile b{display:block;font-size:clamp(36px,6.5vw,70px);letter-spacing:-.04em;line-height:1;color:var(--sun);font-variant-numeric:tabular-nums}
+.tile>span{display:block;font-size:clamp(13px,1.7vw,17px);opacity:.9;margin-top:6px;font-weight:600}
+.split-bar{margin-top:22px}
+.split-track{display:flex;height:20px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.14)}
+.split-shows{background:var(--sun);width:0;transition:width 1s cubic-bezier(.2,.7,.2,1) .35s}
+.in .split-shows{width:var(--show-pct)}
+.split-labels{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-top:8px;opacity:.9}
+
+/* Top shows */
+.s-shows{background:var(--pink);color:var(--ink)}
+.rank{list-style:none;display:grid;gap:10px}
+.rank li{
+  position:relative;overflow:hidden;border-radius:16px;padding:10px 16px;
+  background:rgba(12,10,20,.09);display:grid;grid-template-columns:34px 44px 1fr auto;align-items:center;gap:12px;
+  opacity:0;transform:translateX(-24px);transition:all .55s cubic-bezier(.2,.7,.2,1) calc(.22s + var(--i)*.09s);
+}
+.in .rank li{opacity:1;transform:none}
+.rank-fill{
+  position:absolute;inset:0 auto 0 0;width:0;background:rgba(255,255,255,.3);z-index:0;
+  transition:width .95s cubic-bezier(.2,.7,.2,1) calc(.35s + var(--i)*.09s);
+}
+.in .rank li>*:not(.rank-fill){position:relative;z-index:1}
+.in .rank-fill{width:var(--bar)}
+.rk{font-size:clamp(24px,4vw,38px);font-weight:800;letter-spacing:-.05em;line-height:1}
+.nm{font-size:clamp(17px,2.5vw,25px);font-weight:800;letter-spacing:-.02em;line-height:1.12;min-width:0}
+.submeta{display:block;font-size:12px;font-weight:600;opacity:.75;margin-top:3px}
+.vl{font-size:clamp(15px,2vw,20px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Top movies */
+.s-movies{background:var(--orange);color:var(--ink)}
+.tickets{display:grid;gap:10px}
+.ticket{
+  display:grid;grid-template-columns:34px 44px 1fr auto;align-items:center;gap:12px;padding:10px 16px;
+  border-radius:16px;background:rgba(255,255,255,.26);border:2px dashed rgba(12,10,20,.25);
+  opacity:0;transform:translateY(16px);transition:all .5s cubic-bezier(.2,.7,.2,1) calc(.2s + var(--i)*.09s);
+}
+.in .ticket{opacity:1;transform:none}
+.pill-dark{background:var(--ink);color:var(--cream);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+
+/* Crowd favorite */
+.s-crowd{background:var(--mint);color:var(--ink)}
+.heads{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.heads i{
+  width:clamp(30px,4.2vw,42px);aspect-ratio:3/4;position:relative;display:block;
+  transform:scale(0);transform-origin:bottom;transition:transform .45s cubic-bezier(.3,1.6,.5,1) calc(.35s + var(--i)*.07s);
+}
+.heads i::before{content:"";position:absolute;left:24%;top:0;width:52%;aspect-ratio:1;border-radius:50%;background:var(--ink)}
+.heads i::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;border-radius:999px 999px 6px 6px;background:var(--ink)}
+.in .heads i{transform:scale(1)}
+
+/* Binge */
+.s-binge{background:var(--plum);color:#fff}
+.s-binge .huge{color:var(--sun)}
+.dots{display:flex;flex-wrap:wrap;gap:7px;margin-top:22px;max-width:540px}
+.dots i{
+  width:clamp(20px,3vw,28px);aspect-ratio:4/3;border-radius:5px;border:2px solid var(--sun);
+  opacity:0;transform:scale(.7);transition:opacity .22s calc(.4s + var(--i)*.035s),transform .22s calc(.4s + var(--i)*.035s),background .22s calc(.4s + var(--i)*.035s);
+}
+.in .dots i{opacity:1;transform:none;background:var(--sun)}
+
+/* Devotion */
+.s-devotion{background:var(--sun);color:var(--ink)}
+.s-devotion .x{color:var(--pink)}
+.badge-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.stat-chip{background:var(--ink);color:var(--sun);padding:12px 18px;border-radius:16px;font-size:18px;font-weight:800}
+
+/* Interactive 24h SVG clock */
+.s-clock{background:var(--ink);color:#fff}
+.clock-wrap{display:flex;flex-direction:column;align-items:center}
+.clock-svg{width:min(76vw,44vh,390px);height:auto;overflow:visible;margin:8px 0 18px;touch-action:manipulation}
+.clock-wedge{cursor:pointer;transition:opacity .18s,filter .18s}
+.clock-wedge:hover{filter:brightness(1.25)}
+.clock-readout{text-align:center;pointer-events:none}
+.s-clock .kicker,.s-clock .punch{text-align:center;margin-inline:auto}
+.clock-hint{font-size:12px;opacity:.55;margin-top:4px;letter-spacing:.06em;text-transform:uppercase}
+
+/* Week */
+.s-week{background:var(--cream);color:var(--ink)}
+.week-box{position:relative;display:grid;gap:10px}
+.wk{display:grid;grid-template-columns:44px 1fr 66px;align-items:center;gap:12px;font-weight:700}
+.wk-track{position:relative;height:clamp(24px,3.5vw,34px);background:rgba(12,10,20,.08);border-radius:10px;overflow:hidden}
+.wk-bar{
+  height:100%;border-radius:10px;background:var(--cobalt);width:0;
+  transition:width .85s cubic-bezier(.2,.7,.2,1) calc(.25s + var(--i)*.06s);
+}
+.in .wk-bar{width:var(--w)}
+.wk.sat .wk-bar{background:var(--pink)}
+.wk.sat{color:var(--pink)}
+.wk b{text-align:right;font-variant-numeric:tabular-nums}
+.avg-note{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;background:rgba(27,59,255,.1);color:var(--cobalt)}
+
+/* Months */
+.s-months{background:var(--indigo);color:#fff}
+.months-wrap{position:relative}
+.month-tip{min-height:24px;font-size:14px;font-weight:700;color:var(--lime);margin-bottom:10px}
+.months{display:flex;align-items:flex-end;gap:clamp(4px,1vw,10px);height:clamp(170px,28vh,270px)}
+.mo{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px;cursor:pointer}
+.mo-bar{
+  width:100%;height:calc(var(--v)*100% - 24px);min-height:4px;border-radius:8px 8px 3px 3px;background:var(--lime);
+  transform-origin:bottom;transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.7,.2,1) calc(.22s + var(--i)*.045s),filter .15s;
+}
+.in .mo-bar{transform:scaleY(1)}
+.mo:hover .mo-bar{filter:brightness(1.15)}
+.mo.part .mo-bar{
+  opacity:.55;
+  background-image:repeating-linear-gradient(-45deg,var(--lime),var(--lime) 6px,rgba(12,10,20,.28) 6px,rgba(12,10,20,.28) 12px);
+}
+.mo span{font-size:clamp(10px,1.3vw,13px);font-weight:700;opacity:.85}
+.busiest-card{
+  margin-top:20px;padding:16px 20px;border-radius:18px;background:rgba(12,10,20,.28);
+  border:1px solid rgba(255,255,255,.16);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
+}
+
+/* Calendar Heatmap */
+.s-heatmap{background:radial-gradient(circle at 80% 15%,#15292e 0%,var(--obsidian) 70%);color:#fff}
+.hm-readout{
+  min-height:26px;font-size:14px;font-weight:700;color:var(--mint);margin-bottom:12px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+}
+.hm-legend{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:rgba(255,255,255,.7);font-weight:600}
+.hm-legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.hm-scroll{overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+.hm-board{display:inline-block;min-width:680px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:14px 16px}
+.hm-months{display:grid;grid-template-columns:28px repeat(var(--cols),12px);gap:3px;margin-bottom:6px;font-size:11px;font-weight:700;color:rgba(255,255,255,.68)}
+.hm-grid-wrap{display:flex;gap:6px}
+.hm-weekdays{display:grid;grid-template-rows:repeat(7,12px);gap:3px;width:22px;font-size:10px;font-weight:700;color:rgba(255,255,255,.5);line-height:12px}
+.hm-grid{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px}
+.hm-pad{width:12px;height:12px}
+.hm-cell{
+  width:12px;height:12px;border-radius:3px;cursor:pointer;transition:transform .12s,outline .12s;
+  background:rgba(255,255,255,.07);
+}
+.hm-cell:hover{transform:scale(1.35);outline:2px solid #fff;z-index:2}
+.hm-cell.l1{background:#125a48}
+.hm-cell.l2{background:#1ca87a}
+.hm-cell.l3{background:#84f24b}
+.hm-cell.l4{background:#d4ff33}
+.hm-cell.peak{background:#ff2e88;box-shadow:0 0 8px rgba(255,46,136,.7)}
+.hm-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.hm-chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;font-size:13px}
+.hm-chip b{display:block;font-size:19px;color:var(--lime)}
+
+/* Devices */
+.s-devices{background:var(--velvet);color:#fff}
+.stack{display:flex;height:clamp(84px,13vh,118px);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08)}
+.seg{
+  width:0;padding:12px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
+  color:var(--ink);transition:width .95s cubic-bezier(.2,.7,.2,1) .28s;
+}
+.in .seg{width:var(--p)}
+.seg b{font-size:clamp(18px,3.2vw,32px);letter-spacing:-.04em;line-height:1}
+.seg span{font-size:12px;font-weight:700;white-space:nowrap}
+.d0{background:var(--lime)}.d1{background:var(--mint)}.d2{background:var(--orange)}.d3{background:var(--pink)}
+.dev-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:16px}
+.dev-card{background:rgba(255,255,255,.09);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:baseline}
+
+/* Personalities */
+/* Cast & crew */
+.s-cast{background:radial-gradient(circle at 85% 8%,#6b1d1d 0%,#230b10 62%,#12060a 100%);color:#fff}
+.face{
+  width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:center 20%;display:block;flex-shrink:0;
+  box-shadow:0 6px 16px rgba(0,0,0,.35);background:rgba(255,255,255,.12);
+}
+.face-xl{width:clamp(110px,16vw,160px);height:clamp(110px,16vw,160px);border:3px solid var(--sun);box-shadow:0 20px 44px rgba(0,0,0,.5)}
+.face-sm{width:38px;height:38px}
+.face.poster-fallback{display:grid;place-items:center;font-size:15px}
+.face-xl.poster-fallback{font-size:40px}
+.cast-lead{display:flex;align-items:center;gap:clamp(18px,3.5vw,34px);margin-bottom:22px}
+.cast-name{margin-bottom:8px;color:var(--sun)}
+.cast-role{font-size:clamp(15px,1.9vw,19px);line-height:1.35;opacity:.9}
+.s-cast .badge-row{margin-top:14px}
+.s-cast .stat-chip{background:var(--sun);color:var(--ink);font-size:16px;padding:9px 14px}
+.cast-rank li{background:rgba(255,255,255,.07)}
+.cast-rank .rank-fill{background:rgba(255,213,61,.2)}
+.crew{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.crew-label{width:100%;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--sun)}
+.crew-chip{display:flex;align-items:center;gap:10px;padding:7px 16px 7px 7px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.crew-chip b{display:block;font-size:15px}
+.crew-chip small{display:inline;font-size:12px;opacity:.75}
+.crew-chip:has(details[open]){border-radius:20px;align-items:flex-start}
+.cast-titles summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px}
+.cast-titles summary::-webkit-details-marker{display:none}
+.cast-titles summary::after{content:"▾";font-size:12px;opacity:.8;transition:transform .2s}
+.cast-titles[open] summary::after{transform:rotate(180deg)}
+.cast-titles ul{list-style:none;margin-top:8px;display:grid;gap:4px;max-height:232px;overflow:auto;padding-right:4px;max-width:520px}
+.cast-titles li{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;padding:6px 10px;border-radius:9px;
+  background:rgba(0,0,0,.24);font-size:13px;font-weight:700;letter-spacing:0;line-height:1.25;
+}
+.cast-titles li small{display:block;font-size:11px;font-weight:500;opacity:.7;margin-top:1px}
+.cast-titles li b{white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.cast-titles-lead summary{margin-top:14px;font-size:14px;font-weight:700;color:var(--sun)}
+
+/* Genre mix */
+.s-genres{background:radial-gradient(circle at 20% 15%,#3b1f6e 0%,#160b2e 70%);color:#fff}
+.g0{background:var(--lime)}.g1{background:var(--mint)}.g2{background:var(--sun)}
+.g3{background:var(--orange)}.g4{background:var(--pink)}.g5{background:#b9a6ff}
+.g-other{background:rgba(255,255,255,.2);color:#fff}
+.genre-stack .seg{min-width:0}
+.genre-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:14px}
+.genre-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-weight:700}
+.genre-item i{width:12px;height:12px;border-radius:4px;flex-shrink:0}
+.genre-item span{flex:1}
+.genre-item b{font-variant-numeric:tabular-nums}
+.signature{margin-top:16px;padding:16px 18px;border-radius:16px;border:2px solid var(--lime);background:rgba(212,255,51,.08);font-size:clamp(15px,1.9vw,19px);line-height:1.4}
+.signature b{color:var(--lime)}
+
+/* Release-year profile */
+.s-age{background:#f1e3c6;color:var(--ink)}
+.s-age .huge{color:#7a2e12}
+.decades{display:flex;align-items:flex-end;gap:8px;height:150px;margin-top:22px;padding-bottom:4px}
+.dec{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.dec i{display:block;width:100%;max-width:56px;height:0;border-radius:8px 8px 3px 3px;background:var(--ink);transition:height .9s cubic-bezier(.2,.7,.2,1) calc(.3s + var(--i)*.06s)}
+.in .dec i{height:var(--h)}
+.dec b{font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.dec span{font-size:12px;font-weight:700;margin-top:6px;opacity:.75;white-space:nowrap}
+.s-age .stat-chip{background:var(--ink);color:#f1e3c6;font-size:15px;padding:10px 14px}
+.age-shows{margin-top:16px;font-size:15px;opacity:.85}
+
+/* Show progress & pace */
+.s-journey{background:linear-gradient(160deg,#0b3d2e 0%,#06261d 100%);color:#fff}
+.s-journey h2 .x{color:var(--mint)}
+.journey-list{list-style:none;display:grid;gap:10px;margin-top:6px}
+.journey{
+  display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:14px;padding:10px 16px;border-radius:16px;
+  background:rgba(255,255,255,.07);opacity:0;transform:translateX(-20px);
+  transition:all .55s cubic-bezier(.2,.7,.2,1) calc(.22s + var(--i)*.09s);
+}
+.in .journey{opacity:1;transform:none}
+.journey .path{display:block;font-size:13px;font-weight:700;color:var(--mint);margin-top:3px;font-variant-numeric:tabular-nums}
+.pace{background:var(--mint);color:var(--ink);padding:6px 12px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap}
+.fastest{margin-top:16px;padding:14px 18px;border-radius:16px;border:2px dashed rgba(50,245,192,.55);font-size:clamp(15px,1.9vw,18px);line-height:1.4}
+.fastest b{color:var(--mint)}
+
+/* First & last play */
+.s-bookends{background:var(--cream);color:var(--ink)}
+.bookends{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:14px;margin-top:8px}
+.bookend{
+  background:var(--ink);color:var(--cream);border-radius:20px;padding:16px;display:flex;gap:14px;align-items:flex-start;
+  opacity:0;transform:translateY(18px);transition:all .55s cubic-bezier(.2,.7,.2,1) calc(.2s + var(--i)*.15s);
+}
+.in .bookend{opacity:1;transform:none}
+.be-tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);margin-bottom:6px}
+.bookend b{display:block;font-size:clamp(18px,2.4vw,24px);line-height:1.1;letter-spacing:-.02em}
+.bookend small{display:block;font-size:13px;opacity:.75;margin-top:4px;line-height:1.3}
+.be-when{display:inline-block;margin-top:10px;padding:5px 10px;border-radius:999px;background:rgba(246,239,226,.12);font-size:13px;font-weight:700}
+.be-arrow{align-self:center;font-size:34px;font-weight:800;opacity:.5}
+
+/* Dev-only viewer switcher (unencrypted local builds) */
+
+.s-people{background:var(--violet);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.card{
+  border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px;color:var(--ink);
+  text-align:left;position:relative;cursor:pointer;
+  opacity:0;transform:translateY(18px) rotate(-1.5deg);
+  transition:transform .45s cubic-bezier(.2,.7,.2,1) calc(.2s + var(--i)*.06s),opacity .45s calc(.2s + var(--i)*.06s),box-shadow .2s;
+}
+.in .card{opacity:1;transform:none}
+.in .card:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(0,0,0,.3)}
+.p0{background:var(--lime)}.p1{background:var(--pink)}.p2{background:var(--mint)}.p3{background:var(--sun)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card .who{font-size:13px;font-weight:700;opacity:.8;overflow-wrap:anywhere}
+.card .type{font-size:clamp(20px,2.4vw,26px);letter-spacing:-.03em;line-height:1;font-weight:800}
+.card .why{font-size:13px;line-height:1.35;font-weight:600}
+.card .meta{font-size:12px;opacity:.75;margin-top:auto;padding-top:6px;display:flex;justify-content:space-between;gap:6px}
+.card-cta{font-weight:800;opacity:0;transition:opacity .15s}
+.card:hover .card-cta{opacity:1}
+
+/* Personal trait bars */
+.trait-box{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:18px 20px;margin-top:16px}
+.trait-row{display:grid;grid-template-columns:132px 1fr 52px;align-items:center;gap:10px;margin-top:10px;font-size:13px;font-weight:700}
+.trait-track{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.trait-base{position:absolute;top:0;bottom:0;left:33.3%;width:2px;background:rgba(255,255,255,.5);z-index:2}
+.trait-fill{height:100%;border-radius:999px;background:var(--lime);width:0;transition:width .9s cubic-bezier(.2,.7,.2,1) .3s}
+.in .trait-fill{width:var(--tw)}
+
+/* Watch Twins */
+.s-twins{background:radial-gradient(circle at 15% 20%,#113a4f 0%,var(--teal) 70%);color:#fff}
+.twin-hero{
+  background:rgba(255,255,255,.07);border:1px solid rgba(50,245,192,.35);border-radius:22px;padding:20px 22px;
+}
+.twin-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.twin-names{font-size:clamp(26px,4.2vw,42px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.twin-link{text-decoration:underline;text-decoration-color:rgba(50,245,192,.6);text-underline-offset:4px}
+.twin-link:hover{color:var(--mint)}
+.match-badge{background:var(--mint);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:15px;font-weight:800}
+.poster-strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px}
+.poster-tile{width:76px;flex-shrink:0;display:flex;flex-direction:column;gap:6px}
+.poster-cap{font-size:11px;font-weight:600;opacity:.85;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.twin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:14px}
+.twin-mini{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px;
+  display:flex;flex-direction:column;gap:5px;text-align:left;transition:background .15s,border-color .15s;
+}
+.twin-mini:hover{background:rgba(50,245,192,.12);border-color:rgba(50,245,192,.4)}
+.twin-mini-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.twin-mini-pct{color:var(--sun);font-size:14px}
+
+/* Outro & Podium */
+.s-outro{background:var(--ink);color:#fff}
+.confetti-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:clamp(210px,32vh,290px)}
+.podium.podium-media{height:clamp(255px,38vh,340px)}
+.step{flex:1;max-width:185px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.step-avatar{width:46px;height:46px;margin-bottom:2px;flex-shrink:0;border:2px solid rgba(255,255,255,.28);box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.step-poster{width:38px;height:56px;margin-bottom:2px;flex-shrink:0;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.step .who{font-weight:800;font-size:clamp(14px,2vw,19px);line-height:1.15;overflow-wrap:anywhere;text-align:center}
+.step b{font-weight:600;opacity:.78;font-size:14px}
+.blk{
+  width:100%;flex-shrink:0;border-radius:14px 14px 0 0;display:grid;place-items:center;
+  font-size:clamp(34px,6vw,60px);font-weight:800;color:var(--ink);margin-top:6px;
+  transform-origin:bottom;transform:scaleY(0);transition:transform .75s cubic-bezier(.3,1.4,.5,1) calc(.25s + var(--i)*.14s);
+}
+.in .blk{transform:scaleY(1)}
+.st0 .blk{height:64%;background:var(--lime)}.st1 .blk{height:46%;background:var(--pink)}.st2 .blk{height:34%;background:var(--orange)}
+.podium.podium-media .st0 .blk{height:50%}.podium.podium-media .st1 .blk{height:36%}.podium.podium-media .st2 .blk{height:24%}
+.bye{margin-top:24px;font-size:clamp(38px,7vw,78px);letter-spacing:-.05em;text-align:center;color:var(--lime);line-height:.95}
+.s-outro .kicker,.s-outro .fine{text-align:center}
+.outro-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:22px}
+
+/* Reveals: a short automatic build-up on the big-moment slides (about 2.5 s, no interaction).
+   Pattern: clues first, the answer held hidden (with a slight pulse), then a fast snap with a flash.
+   Keyframes with fill "both" hold the start state through the delay; reduced motion skips straight to the end. */
+@keyframes rvFadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes rvClue{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes rvOut{to{opacity:0;scale:.6}}
+@keyframes rvBackdrop{from{opacity:0}to{opacity:.18}}
+@keyframes rvLightsUp{from{opacity:1}to{opacity:0}}
+@keyframes rvPoster{
+  0%{filter:blur(18px) brightness(.2);scale:.86}
+  35%{filter:blur(18px) brightness(.28);scale:.89}
+  70%{filter:blur(18px) brightness(.2);scale:.86}
+  84%{filter:blur(0) brightness(1.7);scale:1.07}
+  100%{filter:none;scale:1}
+}
+@keyframes rvTitle{0%{opacity:0;transform:translateY(30px) scale(.9)}60%{opacity:1;transform:translateY(-4px) scale(1.04)}100%{opacity:1;transform:none}}
+@keyframes rvFace{
+  0%,72%{filter:grayscale(1) brightness(.3) blur(10px);scale:.9;box-shadow:0 0 0 0 rgba(255,213,61,0)}
+  36%{filter:grayscale(1) brightness(.4) blur(10px);scale:.93}
+  85%{filter:grayscale(0) brightness(1.6) blur(0);scale:1.07;box-shadow:0 0 0 18px rgba(255,213,61,.3)}
+  100%{filter:none;scale:1;box-shadow:0 20px 44px rgba(0,0,0,.5)}
+}
+@keyframes rvPop{0%{opacity:0;scale:.3}70%{opacity:1;scale:1.18}100%{opacity:1;scale:1}}
+@keyframes rvLock{0%{scale:1}40%{scale:1.08}100%{scale:1}}
+@keyframes rvFromLeft{from{opacity:0;transform:translateX(-56px)}to{opacity:1;transform:none}}
+@keyframes rvFromRight{from{opacity:0;transform:translateX(56px)}to{opacity:1;transform:none}}
+@keyframes rvFlip{
+  0%{transform:rotateY(-180deg)}
+  16%{transform:rotateY(-180deg) rotateZ(-3deg)}
+  26%{transform:rotateY(-180deg) rotateZ(3deg)}
+  36%{transform:rotateY(-180deg) rotateZ(-2deg)}
+  44%{transform:rotateY(-180deg);animation-timing-function:cubic-bezier(.3,.6,.3,1)}
+  80%{transform:rotateY(-8deg) scale(1.06)}
+  100%{transform:none}
+}
+
+/* Answer-hiding: the blurred poster behind the slide only fades in at the reveal. */
+.reveal-poster .slide-backdrop,.s-cast .slide-backdrop{opacity:0}
+.in.reveal-poster .slide-backdrop,.in.s-cast .slide-backdrop{animation:rvBackdrop .5s ease 1.25s both}
+
+/* #1 title (personal #1 obsession, server crowd favourite and devoted fan): lights low, clues appear,
+   the dark poster pulses, then snaps into focus as the title slams in and the lights come up. */
+.reveal-poster::before{content:"";position:absolute;inset:0;background:rgba(12,10,20,.5);z-index:1;pointer-events:none}
+.in.reveal-poster::before{animation:rvLightsUp .45s ease 1.2s both}
+.in.reveal-poster .poster-hero{animation:rvPoster 1.6s linear .1s both}
+.in.reveal-poster .title-xl{animation:rvTitle .5s cubic-bezier(.2,.9,.3,1) 1.25s both}
+.in.reveal-poster .badge-row>*{animation:rvClue .4s ease both}
+.in.reveal-poster .badge-row>:nth-child(1){animation-delay:.35s}
+.in.reveal-poster .badge-row>:nth-child(2){animation-delay:.65s}
+.in.reveal-poster .hero-copy>.punch{animation:rvFadeUp .5s ease 1.75s both}
+
+/* Most-watched faces: clues (role, hours, titles) first under a dark blurred face; then the face
+   flashes into focus and the name lands; the rest of the board follows. */
+.in.s-cast .face-xl{animation:rvFace 1.6s linear .1s both}
+.in.s-cast .cast-lead .hero-copy>*{animation:rvClue .4s ease both}
+.in.s-cast .cast-lead .cast-role{animation-delay:.3s}
+.in.s-cast .cast-lead .badge-row{animation-delay:.6s}
+.in.s-cast .cast-lead .cast-name{animation:rvTitle .5s cubic-bezier(.2,.9,.3,1) 1.3s both}
+.in.s-cast .cast-lead .cast-titles-lead{animation-delay:1.55s}
+.in.s-cast .inner>.cast-rank,.in.s-cast .inner>.crew,.in.s-cast .inner>.fine{transition-delay:1.75s}
+.s-cast .rank li{transition-delay:calc(1.8s + var(--i)*.08s)}
+.s-cast .rank-fill{transition-delay:calc(1.9s + var(--i)*.08s)}
+
+/* Signature genre: a slot-machine reel that pauses on a decoy (the viewer's top genre) before
+   clicking over to the real answer; then the numbers appear. */
+.reel{display:inline-block;font-weight:800;color:var(--lime)}
+.reel.spinning{opacity:.75;filter:blur(.6px)}
+.reel.teasing{color:#fff}
+.reel.landed{animation:rvPop .45s ease both}
+.sig-rest{opacity:0;transition:opacity .45s ease .15s}
+.signature.landed .sig-rest{opacity:1}
+
+/* Viewer archetype: the "?" card wobbles, then flips over. */
+.arch-card{perspective:900px;margin-bottom:18px}
+.arch-flip{display:inline-grid;transform-style:preserve-3d}
+.arch-flip>*{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.arch-front{display:flex;align-items:center;gap:14px;margin:0;padding:12px 22px 14px;border-radius:20px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+.arch-back{
+  transform:rotateY(180deg);border-radius:20px;display:grid;place-items:center;color:var(--ink);
+  font-size:clamp(32px,5vw,56px);font-weight:800;
+  background:repeating-linear-gradient(135deg,var(--lime) 0 14px,#c4ee1f 14px 28px);
+}
+.arch-back::after{content:"?"}
+.in .arch-flip{animation:rvFlip 1.5s ease-in-out .25s both}
+/* Once the card is face up, remove the back outright (some browsers ignore backface-visibility). */
+@keyframes rvGone{to{visibility:hidden}}
+.in .arch-back{animation:rvGone 0s linear 1.2s forwards}
+.in.s-arch .inner>.trait-box{transition-delay:1.6s}
+.s-arch .trait-fill{transition-delay:1.85s}
+
+/* Movie age: the age counts up and the year rolls back, crawling at the end, then lock in with a bump. */
+.count.locked{display:inline-block;animation:rvLock .35s ease both}
+.s-age .dec i{transition-delay:calc(1.6s + var(--i)*.06s)}
+
+/* Watch Twin: the match % comes first while the twin hides behind a "?"; then their name slides in. */
+.twin-names>span,.twin-names .twin-link{display:inline-block}
+.twin-names .tw-slot{display:inline-grid;vertical-align:bottom}
+.tw-slot>*{grid-area:1/1}
+.tw-q{justify-self:start;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.14);border:1px dashed rgba(50,245,192,.6)}
+.tw-q{opacity:0}
+.in .tw-q{animation:rvPop .4s ease .35s both,rvOut .25s ease 1.35s forwards}
+.in .tw-a{animation:rvFromLeft .5s cubic-bezier(.2,.8,.2,1) .15s both}
+.in .tw-x{animation:rvPop .4s ease .3s both}
+.in .tw-b{animation:rvFromRight .45s cubic-bezier(.2,.9,.3,1.2) 1.45s both}
+.in.s-twins .match-badge{animation:rvPop .45s ease .3s both}
+.in.s-twins .twin-hero>:not(.twin-head){animation:rvFadeUp .5s ease 1.85s both}
+.in.s-twins .inner>.twin-grid{transition-delay:2s}
+
+@media (max-height:780px){
+  .podium.podium-media{height:clamp(220px,36vh,285px)}
+  .step-avatar{width:36px;height:36px}
+  .step-poster{width:30px;height:44px}
+  .slide{padding:64px clamp(20px,5.5vw,68px) 46px}
+  .kicker{margin-bottom:6px;font-size:clamp(11px,1.3vw,13px)}
+  h2{font-size:clamp(26px,3.8vw,42px);margin-bottom:12px}
+  .punch{margin-top:14px}
+  .fine{margin-top:10px}
+  .badge-row{margin-top:16px}
+  .poster-hero{width:112px;height:168px}
+  .poster-thumb{width:34px;height:50px;border-radius:6px}
+  .rank,.tickets,.journey-list{gap:7px}
+  .rank li,.ticket{grid-template-columns:30px 34px 1fr auto;padding:6px 14px;border-radius:13px;gap:10px}
+  .rk{font-size:clamp(20px,3vw,30px)}
+  .nm{font-size:clamp(15px,2.1vw,21px)}
+  .submeta{margin-top:2px}
+  .journey{grid-template-columns:34px 1fr auto;padding:7px 14px;border-radius:13px;gap:12px}
+  .fastest{margin-top:10px;padding:10px 14px;font-size:clamp(14px,1.7vw,16px)}
+  .s-cast{padding:64px clamp(20px,5.5vw,68px) 16px}
+  .cast-lead{margin-bottom:10px;gap:clamp(14px,2.5vw,24px)}
+  .s-cast .badge-row{margin-top:8px}
+  .s-cast .stat-chip{font-size:14px;padding:6px 12px}
+  .cast-titles-lead summary{margin-top:8px;font-size:13px}
+  .face{width:32px;height:32px}
+  .face-xl{width:clamp(72px,10vw,96px);height:clamp(72px,10vw,96px)}
+  .face-sm{width:28px;height:28px}
+  .cast-rank{gap:5px}
+  .cast-rank li{grid-template-columns:28px 32px 1fr auto;padding:5px 12px}
+  .crew{margin-top:10px;gap:6px}
+  .crew-chip{padding:5px 12px 5px 5px;gap:8px}
+  .signature{margin-top:10px;padding:12px 16px}
+}
+@media (max-width:640px){
+  .topbar{flex-wrap:wrap}
+  .hero-split{flex-direction:column-reverse;align-items:flex-start}
+  .poster-hero{width:96px;height:144px}
+  .stack{flex-direction:column;height:auto}
+  .seg,.in .seg{width:100%;flex-direction:row;justify-content:space-between;align-items:center;min-height:46px}
+  .trait-row{grid-template-columns:108px 1fr 44px;font-size:12px}
+  .rank li,.ticket{grid-template-columns:28px 40px 1fr auto;padding:10px 12px;gap:10px}
+  .poster-thumb{width:40px;height:60px}
+  .cast-lead{flex-direction:column;align-items:flex-start}
+  .bookends{grid-template-columns:1fr}
+  .be-arrow{transform:rotate(90deg);justify-self:center}
+  .journey{grid-template-columns:40px 1fr;padding:10px 12px}
+  .journey .pace{grid-column:2;justify-self:start}
+  .decades{gap:4px}
+  .dec span{font-size:10px}
+  .cast-rank .face{width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .reveal-poster::before,.tw-q,.arch-back{display:none}
+  .reveal-poster .slide-backdrop,.s-cast .slide-backdrop{opacity:.18}
+}
+</style>
+</head>
+<body>
+<header class="story-top">
+  <div class="story-bars" id="story-bars" aria-label="Slide progress"></div>
+  <div class="topbar">
+    <div class="pill pill-static">
+      <span class="pill-dot"></span>
+      <span id="mode-label">Server Jellyreel</span>
+    </div>
+    <div class="top-actions">
+      <button class="pill" id="btn-privacy" type="button" hidden title="Include or exclude your watch history from shared server stats and Watch Twins"></button>
+      <button class="pill" id="btn-autoplay" type="button" aria-pressed="false">▶ Autoplay</button>
+    </div>
+  </div>
+</header>
+
+<main id="deck"></main>
+
+<div class="bottom-nav" aria-label="Slide navigation">
+  <button class="nav-btn" id="btn-prev" type="button" aria-label="Previous slide">↑</button>
+  <span class="slide-count" id="slide-count">01 / 16</span>
+  <button class="nav-btn" id="btn-next" type="button" aria-label="Next slide">↓</button>
+</div>
+
+
+<noscript>
+  <div style="padding:40px;color:#fff;font-family:sans-serif;text-align:center">
+    Enable JavaScript to explore Jellyreel.
+  </div>
+</noscript>
+
+<script>
+window.__startWrapped = (initialData) => {
+  let DATA = initialData;
+  let POSTERS = DATA.posters || {};
+  let FACES = DATA.faces || {};
+  let USERS_BY_NAME = Object.fromEntries(DATA.users.map(u => [u.user, u]));
+  const userLink = (name, cls = 'twin-link') => USERS_BY_NAME[name]
+    ? `<button class="${cls}" type="button" data-pick-user="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+    : `<span class="${cls}" style="cursor:default">${escapeHtml(name)}</span>`;
+  // The signed-in viewer, as named by the host page (#user=, ?user= or postMessage); null if unknown.
+  let ownUser = null;
+  const TRAIT_ORDER = ['Night Owl', 'Early Bird', 'Movie Buff', 'Weekend Warrior', 'Binger', 'Loyalist'];
+
+  const state = {
+    mode: 'server',
+    currentSlide: 0,
+    autoplay: false,
+    autoTimer: null,
+    autoStart: 0,
+    slides: [],
+    observer: null,
+  };
+
+  function escapeHtml(val) {
+    return String(val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtNum(val) {
+    return Number(val).toLocaleString('en');
+  }
+
+  function unitLabel(val, unit) {
+    return val === 1 && unit.endsWith('s') ? unit.slice(0, -1) : unit;
+  }
+
+  function countSpan(val) {
+    return `<span class="count" data-to="${Number(val)}">${fmtNum(val)}</span>`;
+  }
+
+  function slideHtml(cls, body, bgTitle = null, decor = '') {
+    const bgUri = bgTitle && POSTERS[bgTitle] ? POSTERS[bgTitle] : null;
+    const backdrop = bgUri ? `<div class="slide-backdrop" style="background-image:url('${bgUri}')"></div>` : '';
+    return `<section class="slide ${cls}">${backdrop}${decor}<div class="inner">${body}</div></section>`;
+  }
+
+  function titleInitials(title) {
+    const words = String(title).trim().split(/\s+/).filter(Boolean);
+    return words.slice(0, 2).map(w => w[0]).join('') || '?';
+  }
+
+  function mediaUrl(value) {
+    if (!value) return null;
+    if (/^(data:|https?:|\/)/.test(value)) return value;
+    const api = window.parent && window.parent.ApiClient;
+    if (api && api.getImageUrl) return api.getImageUrl(value, { type: 'Primary', maxHeight: 720 });
+    return null;
+  }
+
+  function posterImg(title, cls = 'poster-thumb') {
+    const uri = mediaUrl(POSTERS[title]);
+    if (uri) {
+      return `<img class="${cls}" src="${escapeHtml(uri)}" alt="${escapeHtml(title)} poster" loading="lazy">`;
+    }
+    return `<div class="${cls} poster-fallback" aria-hidden="true"><span>${escapeHtml(titleInitials(title))}</span></div>`;
+  }
+
+  function faceImg(name, cls = 'face') {
+    const uri = mediaUrl(FACES[name]);
+    if (uri) {
+      return `<img class="${cls}" src="${escapeHtml(uri)}" alt="${escapeHtml(name)}" loading="lazy">`;
+    }
+    return `<div class="${cls} poster-fallback" aria-hidden="true"><span>${escapeHtml(titleInitials(name))}</span></div>`;
+  }
+
+  // Actors and movie directors ranked by hours spent watching titles they are credited in.
+  // Returns [] (no slide) when nobody appears in 2+ watched titles.
+  function renderCastSlides(deck, isUser) {
+    const actors = deck.top_actors || [];
+    const directors = deck.top_directors || [];
+    if (!actors.length) return [];
+    const [lead, ...rest] = actors;
+    // 'Debbie Grayson (voice)' -> ['voicing', 'Debbie Grayson']; 'Harvey Specter' -> ['as', 'Harvey Specter'].
+    const roleParts = role => {
+      const name = (role || '').replace(/\s*\(voice\)\s*/ig, ' ').trim();
+      return name ? [/\(voice\)/i.test(role) ? 'voicing' : 'as', name] : null;
+    };
+    // Tap-to-expand list of every watched title the person is credited in, with hours and role.
+    const titleList = (person, summaryHtml, cls = '') => `
+      <details class="cast-titles ${cls}">
+        <summary>${summaryHtml}</summary>
+        <ul>${(person.watched || []).map(([title, hours, role]) => {
+          const rp = roleParts(role);
+          return `<li><span>${escapeHtml(title)}${rp ? `<small>${rp[0]} ${escapeHtml(rp[1])}</small>` : ''}</span><b>${fmtNum(hours)} h</b></li>`;
+        }).join('')}</ul>
+      </details>`;
+    const leadRole = roleParts(lead.role);
+    const leadIn = leadRole
+      ? `${leadRole[0]} <b>${escapeHtml(leadRole[1])}</b> in ${escapeHtml(lead.top_titles[0])}`
+      : `in ${escapeHtml(lead.top_titles.slice(0, 2).join(' and '))}`;
+    const maxH = lead.hours || 0.1;
+    const rows = rest.map((a, i) => `
+      <li style="--i:${i}">
+        <div class="rank-fill" style="--bar:${Math.round(a.hours / maxH * 100)}%"></div>
+        <span class="rk">${i + 2}</span>
+        ${faceImg(a.name)}
+        <span class="nm">${escapeHtml(a.name)}${titleList(a, `<span class="submeta">${a.titles} titles · ${escapeHtml(a.top_titles.slice(0, 2).join(', '))}</span>`)}</span>
+        <span class="vl">${fmtNum(a.hours)} h</span>
+      </li>`).join('');
+    const crew = directors.length ? `
+      <div class="crew">
+        <span class="crew-label">Behind the camera</span>
+        ${directors.map(d => `
+          <div class="crew-chip">
+            ${faceImg(d.name, 'face face-sm')}
+            <span><b>${escapeHtml(d.name)}</b>${titleList(d, `<small>${fmtNum(d.hours)} h · ${d.titles} films</small>`)}</span>
+          </div>`).join('')}
+      </div>` : '';
+    return [slideHtml('s-cast', `
+      <p class="kicker">${isUser ? 'Your' : 'The server’s'} most-watched faces</p>
+      <div class="cast-lead">
+        ${faceImg(lead.name, 'face face-xl')}
+        <div class="hero-copy">
+          <h2 class="cast-name">${escapeHtml(lead.name)}</h2>
+          <p class="cast-role">${leadIn}${lead.titles > 1 ? ` + ${lead.titles - 1} more` : ''}</p>
+          <div class="badge-row">
+            <span class="stat-chip">${fmtNum(lead.hours)} h</span>
+            <span class="stat-chip">${lead.titles} titles</span>
+          </div>
+          ${titleList(lead, `See all ${lead.titles} titles`, 'cast-titles-lead')}
+        </div>
+      </div>
+      ${rest.length ? `<ol class="rank cast-rank">${rows}</ol>` : ''}
+      ${crew}
+      <p class="fine">Hours ${isUser ? 'you' : 'everyone'} spent watching titles they’re credited in (2+ titles and 1+ hour to qualify), not literal screen time. Tap a name’s titles to see them all.</p>`, lead.top_titles[0])];
+  }
+
+  // Share of hours per genre: stacked bar + legend, plus the viewer's signature genre.
+  function renderGenreSlide(mix, isUser) {
+    if (!mix || !mix.genres.length) return [];
+    const parts = mix.genres.map((g, i) => ({ ...g, cls: `g${i}` }));
+    if (mix.other_pct >= 1) parts.push({ name: 'Everything else', pct: mix.other_pct, cls: 'g-other' });
+    const segs = parts.map(g => `
+      <div class="seg ${g.cls}" style="--p:${g.pct}%" title="${escapeHtml(g.name)} ${Math.round(g.pct)}%">
+        ${g.pct >= 9 ? `<b>${Math.round(g.pct)}%</b><span>${escapeHtml(g.name)}</span>` : ''}
+      </div>`).join('');
+    const legend = parts.map(g => `
+      <div class="genre-item"><i class="${g.cls}"></i><span>${escapeHtml(g.name)}</span><b>${Math.round(g.pct)}%</b></div>`).join('');
+    const sig = mix.signature;
+    // Reel pool: every genre on the slide or the server's, so the spin flicks through real names.
+    const pool = sig ? [...new Set([...mix.genres, ...((DATA.server.genre_mix || {}).genres || [])].map(g => g.name))] : [];
+    const sigHtml = isUser && sig ? `
+      <div class="signature">Your signature genre:
+        <span class="reel" data-final="${escapeHtml(sig.name)}" data-tease="${escapeHtml((mix.genres.find(g => g.name !== sig.name) || {}).name || '')}" data-pool="${escapeHtml(JSON.stringify(pool))}">···</span><span class="sig-rest">.
+        It’s ${sig.pct}% of your hours, <b>${sig.ratio}×</b> the server’s ${sig.server_pct}%.</span></div>` : '';
+    return [slideHtml('s-genres', `
+      <p class="kicker">${isUser ? 'Your' : 'The server’s'} genre mix</p>
+      <h2>${mix.genres[0].pct >= 30 ? 'Mostly' : 'Led by'} ${escapeHtml(mix.genres[0].name)}.</h2>
+      <div class="stack genre-stack">${segs}</div>
+      <div class="genre-list">${legend}</div>
+      ${sigHtml}
+      <p class="fine">Share of watch hours. A title with several genres splits its hours evenly between them.</p>`)];
+  }
+
+  // Release-year profile: movies if there are enough, otherwise shows.
+  function renderAgeSlide(release, isUser) {
+    if (!release) return [];
+    const useMovies = !!release.movies;
+    const pr = release.movies || release.shows;
+    const what = useMovies ? 'movie' : 'show';
+    const maxN = Math.max(...pr.decades.map(d => d.titles), 1);
+    const bars = pr.decades.map((d, i) => `
+      <div class="dec" style="--i:${i};--h:${Math.max(3, Math.round(d.titles / maxN * 100))}%">
+        <b>${d.titles}</b><i></i><span>${d.decade}s</span>
+      </div>`).join('');
+    const showsLine = useMovies && release.shows
+      ? `<p class="age-shows">${isUser ? 'Your' : 'The'} shows: average first-air year <b>${release.shows.avg_year}</b> · oldest <b>${escapeHtml(release.shows.oldest.title)}</b> (${release.shows.oldest.year})</p>`
+      : '';
+    return [slideHtml('s-age', `
+      <p class="kicker">${isUser ? 'Your' : 'The server’s'} ${what} age</p>
+      <p class="huge"><span class="count" data-to="${pr.avg_age}" data-decimals="1" data-dur="1500" data-lock="1">${pr.avg_age.toFixed(1)}</span></p>
+      <p class="unit">years old, on average</p>
+      <p class="punch" style="margin-top:12px">The average ${what} ${isUser ? 'you' : 'anyone'} watched came out in <b><span class="count" data-from="${pr.avg_year + Math.round(pr.avg_age)}" data-to="${pr.avg_year}" data-plain="1" data-dur="1500" data-lock="1">${pr.avg_year}</span></b>, across ${fmtNum(pr.titles)} ${what}s.</p>
+      <div class="decades">${bars}</div>
+      <div class="badge-row">
+        <span class="stat-chip">Oldest: ${escapeHtml(pr.oldest.title)} (${pr.oldest.year})</span>
+        <span class="stat-chip">${pr.fresh_pct}% from ${pr.fresh_from}–${pr.fresh_from + 1}</span>
+      </div>
+      ${showsLine}
+      <p class="fine">Each title counts once, by release year${useMovies ? '' : ' (a show’s first-air year)'}.</p>`)];
+  }
+
+  // Show progress & pace: the longest runs through a show, and the fastest.
+  function renderJourneySlide(j, isUser) {
+    if (!j || !j.top.length) return [];
+    const lead = j.top[0];
+    // Under one episode a day reads better as "1 every N days" than "0.1 / day".
+    const pace = jr => jr.per_day >= 0.5
+      ? `${jr.per_day} a day`
+      : `1 every ${Math.round(jr.days / jr.episodes)} days`;
+    const who = jr => (!isUser && jr.user) ? `${escapeHtml(jr.user)} · ` : '';
+    const rows = j.top.map((jr, i) => `
+      <li class="journey" style="--i:${i}">
+        ${posterImg(jr.title, 'poster-thumb')}
+        <span class="nm">${who(jr)}${escapeHtml(jr.title)}
+          <span class="path">${jr.from} → ${jr.to} · ${jr.episodes} episodes · ${jr.seasons} ${jr.seasons === 1 ? 'season' : 'seasons'} · ${jr.days} ${jr.days === 1 ? 'day' : 'days'}</span>
+        </span>
+        <span class="pace">${pace(jr)}</span>
+      </li>`).join('');
+    // Skip the callout when the fastest run is the lead journey itself (its pace is already on the row).
+    const f = j.fastest && !(j.fastest.title === lead.title && j.fastest.user === lead.user) ? j.fastest : null;
+    const fastHtml = f ? `
+      <div class="fastest">Fastest pace: ${!isUser && f.user ? `<b>${escapeHtml(f.user)}</b> on ` : ''}<b>${escapeHtml(f.title)}</b>,
+        ${f.episodes} episodes in ${f.days} ${f.days === 1 ? 'day' : 'days'} (${pace(f)}, ${f.start} – ${f.end}).</div>` : '';
+    return [slideHtml('s-journey', `
+      <p class="kicker">${isUser ? 'Your' : 'The server’s'} longest show journeys</p>
+      <h2>${!isUser && lead.user ? `${escapeHtml(lead.user)} <span class="x">×</span> ` : ''}${lead.episodes} episodes of ${escapeHtml(lead.title)}</h2>
+      <ol class="journey-list">${rows}</ol>
+      ${fastHtml}
+      <p class="fine">Distinct episodes (a rewatch counts once), from the first to the last day the show was played.</p>`, lead.title)];
+  }
+
+  // The first and last play of the window.
+  function renderBookendsSlide(b, isUser) {
+    if (!b) return [];
+    const card = (ref, tag, i) => `
+      <div class="bookend" style="--i:${i}">
+        ${posterImg(ref.title, 'poster-thumb')}
+        <div>
+          <span class="be-tag">${tag}</span>
+          <b>${escapeHtml(ref.title)}</b>
+          ${ref.is_show ? `<small>${ref.ep_label ? `${ref.ep_label} · ` : ''}${escapeHtml(ref.episode || '')}</small>` : ''}
+          ${!isUser && ref.user ? `<small>watched by <b style="display:inline;font-size:inherit">${escapeHtml(ref.user)}</b></small>` : ''}
+          <span class="be-when">${escapeHtml(ref.when)}</span>
+        </div>
+      </div>`;
+    return [slideHtml('s-bookends', `
+      <p class="kicker">${isUser ? 'Your' : 'The server’s'} year, first play to last</p>
+      <h2>It all started with ${escapeHtml(b.first.title)}.</h2>
+      <div class="bookends">
+        ${card(b.first, 'First play', 0)}
+        <div class="be-arrow">→</div>
+        ${card(b.last, `Last play (by ${escapeHtml(DATA.meta.range[1])})`, 1)}
+      </div>`, b.first.title)];
+  }
+
+  function archetypeGlyph(archetype) {
+    const glyphs = {
+      'Night Owl': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" fill="currentColor"/></svg>',
+      'Early Bird': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      'Movie Buff': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="2.2"/><path d="M10 9.5l5 2.5-5 2.5v-5Z" fill="currentColor"/></svg>',
+      'Weekend Warrior': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8Z" fill="currentColor"/></svg>',
+      'Binger': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="14" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M20 8v8M7 10h6M7 14h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+      'Loyalist': '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20.5s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10.5c0 5.4-7 10-7 10Z" fill="currentColor"/></svg>',
+    };
+    return glyphs[archetype] || '';
+  }
+
+  function describeArc(cx, cy, r, startDeg, endDeg) {
+    const a0 = (startDeg - 90) * Math.PI / 180;
+    const a1 = (endDeg - 90) * Math.PI / 180;
+    const x1 = cx + r * Math.cos(a0), y1 = cy + r * Math.sin(a0);
+    const x2 = cx + r * Math.cos(a1), y2 = cy + r * Math.sin(a1);
+    return `M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)}`;
+  }
+
+  function renderClockSvg(hourHist, peakHour) {
+    const maxVal = Math.max(...hourHist, 1);
+    const cx = 180, cy = 180, innerR = 64, maxBar = 92;
+    const nightArc = describeArc(cx, cy, innerR + maxBar + 10, 0, 75);
+    const wedges = hourHist.map((count, h) => {
+      const a0 = (h * 15 - 90) * Math.PI / 180;
+      const a1 = ((h + 1) * 15 - 90 - 2.2) * Math.PI / 180;
+      const len = 8 + (count / maxVal) * maxBar;
+      const r0 = innerR, r1 = innerR + len;
+      const x1 = cx + r0 * Math.cos(a0), y1 = cy + r0 * Math.sin(a0);
+      const x2 = cx + r1 * Math.cos(a0), y2 = cy + r1 * Math.sin(a0);
+      const x3 = cx + r1 * Math.cos(a1), y3 = cy + r1 * Math.sin(a1);
+      const x4 = cx + r0 * Math.cos(a1), y4 = cy + r0 * Math.sin(a1);
+      const fill = h === peakHour ? '#ff2e88' : (h < 5 ? '#32f5c0' : '#1b3bff');
+      const d = `M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} A${r1},${r1} 0 0 1 ${x3.toFixed(1)},${y3.toFixed(1)} L${x4.toFixed(1)},${y4.toFixed(1)} A${r0},${r0} 0 0 0 ${x1.toFixed(1)},${y1.toFixed(1)} Z`;
+      return `<path class="clock-wedge" data-hour="${h}" data-hours="${count}" d="${d}" fill="${fill}" opacity="${h === peakHour ? 1 : 0.88}"></path>`;
+    }).join('');
+
+    return `
+      <svg class="clock-svg" viewBox="0 0 360 360" role="img" aria-label="24-hour playback clock">
+        <circle cx="180" cy="180" r="${innerR + maxBar + 2}" fill="#151123" stroke="rgba(255,255,255,.1)" stroke-width="1.5"/>
+        <path d="${nightArc}" fill="none" stroke="rgba(50,245,192,.35)" stroke-width="4" stroke-linecap="round"/>
+        ${wedges}
+        <circle cx="180" cy="180" r="${innerR - 4}" fill="#0c0a14"/>
+        <text x="180" y="18" text-anchor="middle" fill="rgba(255,255,255,.65)" font-size="12" font-weight="700">00</text>
+        <text x="344" y="184" text-anchor="middle" fill="rgba(255,255,255,.65)" font-size="12" font-weight="700">06</text>
+        <text x="180" y="352" text-anchor="middle" fill="rgba(255,255,255,.65)" font-size="12" font-weight="700">12</text>
+        <text x="16" y="184" text-anchor="middle" fill="rgba(255,255,255,.65)" font-size="12" font-weight="700">18</text>
+        <g class="clock-readout">
+          <text id="clock-hour" x="180" y="175" text-anchor="middle" fill="#ff2e88" font-size="30" font-weight="800">${String(peakHour).padStart(2, '0')}:00</text>
+          <text id="clock-sub" x="180" y="198" text-anchor="middle" fill="rgba(255,255,255,.75)" font-size="11" font-weight="700">${fmtNum(hourHist[peakHour])} H · PEAK</text>
+        </g>
+      </svg>`;
+  }
+
+  function renderMonthsChart(monthItems, values) {
+    const maxVal = Math.max(...values, 0.1);
+    const bars = monthItems.map((m, i) => {
+      const val = values[i];
+      const v = Math.max(0.03, val / maxVal);
+      return `<div class="mo ${m.partial ? 'part' : ''}" data-label="${escapeHtml(m.label)}" data-hours="${val}" style="--v:${v.toFixed(3)};--i:${i}">
+        <div class="mo-bar"></div><span>${escapeHtml(m.short)}</span>
+      </div>`;
+    }).join('');
+    return `
+      <div class="months-wrap">
+        <div class="month-tip" id="month-tip">Hover or tap any month bar to inspect hours</div>
+        <div class="months">${bars}</div>
+      </div>`;
+  }
+
+  function renderHeatmapSlide(userObj) {
+    const hm = DATA.server.daily_heatmap;
+    const days = hm.days;
+    const values = userObj ? userObj.daily_hours : days.map(d => d.hours);
+    const positives = values.filter(v => v > 0).sort((a, b) => a - b);
+    const maxH = positives.length ? positives[positives.length - 1] : 0;
+    const q1 = positives[Math.floor(positives.length * 0.25)] || 0;
+    const q2 = positives[Math.floor(positives.length * 0.5)] || 0;
+    const q3 = positives[Math.floor(positives.length * 0.75)] || 0;
+
+    // Parse start date in UTC so weekday math is deterministic regardless of browser TZ
+    const firstDate = new Date(days[0].date + 'T12:00:00Z');
+    const leadPads = (firstDate.getUTCDay() + 6) % 7; // Mon=0 .. Sun=6
+    const totalSlots = leadPads + days.length;
+    const totalCols = Math.ceil(totalSlots / 7);
+
+    // Determine column index for first occurrence of each month
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const monthStarts = {};
+    days.forEach((d, idx) => {
+      const ym = d.date.slice(0, 7);
+      const dayOfMonth = Number(d.date.slice(8, 10));
+      const col = Math.floor((leadPads + idx) / 7);
+      if (!(ym in monthStarts) && (dayOfMonth <= 7 || idx === 0)) {
+        monthStarts[ym] = { col, label: monthNames[Number(d.date.slice(5, 7)) - 1] };
+      }
+    });
+    const monthByCol = Object.fromEntries(Object.values(monthStarts).map(m => [m.col, m.label]));
+    const monthHeaders = ['<span></span>'];
+    for (let c = 0; c < totalCols; c++) {
+      monthHeaders.push(`<span>${monthByCol[c] || ''}</span>`);
+    }
+
+    let peakIdx = 0;
+    values.forEach((v, i) => { if (v > values[peakIdx]) peakIdx = i; });
+    const fmtDatePretty = iso => {
+      const dt = new Date(iso + 'T12:00:00Z');
+      return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    };
+
+    const pads = Array.from({ length: leadPads }, () => '<span class="hm-pad" aria-hidden="true"></span>').join('');
+    const cells = days.map((d, i) => {
+      const h = values[i];
+      let cls = '';
+      if (h > 0) {
+        if (h === maxH && maxH > 0) cls = 'peak';
+        else if (h >= q3) cls = 'l4';
+        else if (h >= q2) cls = 'l3';
+        else if (h >= q1) cls = 'l2';
+        else cls = 'l1';
+      }
+      const extra = userObj ? '' : ` · ${d.plays} plays${d.top ? ' · mostly ' + d.top : ''}`;
+      const info = `${fmtDatePretty(d.date)} · ${h} h${extra}`;
+      return `<button class="hm-cell ${cls}" type="button" data-hm-info="${escapeHtml(info)}" aria-label="${escapeHtml(info)}"></button>`;
+    }).join('');
+
+    const streak = userObj ? userObj.longest_streak : hm.longest_streak;
+    const activeCount = userObj ? values.filter(v => v > 0).length : hm.active_days;
+    const quietCount = days.length - activeCount;
+    const peakInfo = `${fmtDatePretty(days[peakIdx].date)} · ${values[peakIdx]} h${!userObj && days[peakIdx].top ? ' · mostly ' + days[peakIdx].top : ''}`;
+
+    return slideHtml('s-heatmap', `
+      <p class="kicker">${escapeHtml(DATA.meta.range[0])} – ${escapeHtml(DATA.meta.range[1])}</p>
+      <h2>${userObj ? 'Your' : 'Every'} day on the calendar</h2>
+      <div class="hm-readout">
+        <span id="hm-tip" data-default="${escapeHtml(peakInfo)}">Peak: ${escapeHtml(peakInfo)}</span>
+        <span class="hm-legend">Less <i style="background:rgba(255,255,255,.08)"></i><i style="background:#125a48"></i><i style="background:#1ca87a"></i><i style="background:#84f24b"></i><i style="background:#d4ff33"></i><i style="background:#ff2e88"></i> Peak</span>
+      </div>
+      <div class="hm-scroll">
+        <div class="hm-board">
+          <div class="hm-months" style="--cols:${totalCols}">${monthHeaders.join('')}</div>
+          <div class="hm-grid-wrap">
+            <div class="hm-weekdays" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span>S</span></div>
+            <div class="hm-grid">${pads}${cells}</div>
+          </div>
+        </div>
+      </div>
+      <div class="hm-chips">
+        <div class="hm-chip"><b>${activeCount} / ${days.length}</b>Active days</div>
+        <div class="hm-chip"><b>${quietCount}</b>Quiet days</div>
+        <div class="hm-chip"><b>${streak.days} days</b>Longest streak${streak.start ? ` (${escapeHtml(streak.start)} – ${escapeHtml(streak.end)})` : ''}</div>
+      </div>`);
+  }
+
+  function renderDevicesSlide(devices, isUser) {
+    const topKind = devices[0] ? devices[0].kind : 'Phone';
+    const totalHours = devices.reduce((a, d) => a + d.hours, 0) || 1;
+    const segs = devices.map((d, i) => {
+      const pct = Math.max(4, Math.round(d.hours / totalHours * 100));
+      return `<div class="seg d${i % 4}" style="--p:${pct}%"><b>${d.pct}%</b><span>${escapeHtml(d.kind)}</span></div>`;
+    }).join('');
+    const cards = devices.map(d => `
+      <div class="dev-card">
+        <span><b>${escapeHtml(d.kind)}</b></span>
+        <span>${fmtNum(d.hours)} h · ${d.pct}%</span>
+      </div>`).join('');
+    return slideHtml('s-devices', `
+      <p class="kicker">Where ${isUser ? 'you' : 'everyone'} watched</p>
+      <h2>${escapeHtml(topKind)}s won.</h2>
+      <div class="stack">${segs}</div>
+      <div class="dev-cards">${cards}</div>`);
+  }
+
+  function renderSharedPosterStrip(titles) {
+    return `<div class="poster-strip">${titles.map(t => `
+      <div class="poster-tile">
+        ${posterImg(t, 'poster-mini')}
+        <span class="poster-cap">${escapeHtml(t)}</span>
+      </div>`).join('')}</div>`;
+  }
+
+  const seasonLabels = () => {
+    const startYear = (DATA.meta.start_iso || '').slice(0, 4);
+    const endYear = (DATA.meta.end_iso || '').slice(0, 4);
+    if (startYear && endYear && startYear !== endYear) {
+      return {
+        full: `${startYear}–${endYear}`,
+        short: `’${startYear.slice(-2)}–’${endYear.slice(-2)}`,
+        slug: `${startYear}-${endYear}`,
+      };
+    }
+    const yr = endYear || startYear || String(new Date().getFullYear());
+    return {
+      full: yr,
+      short: `’${yr.slice(-2)}`,
+      slug: yr,
+    };
+  };
+
+  function buildServerSlides() {
+    const s = DATA.server;
+    const yr = seasonLabels();
+    if (!s.plays) {
+      return [
+        slideHtml('s-cover', `
+          <p class="kicker">Server Jellyreel</p>
+          <h1 class="mega">Jellyreel<br><span class="yr">${escapeHtml(yr.short)}</span></h1>
+          <p class="sub">No shared server activity is available (everyone opted out or no plays matched).</p>
+          <div class="cta-row">
+            ${ownUser ? '<button class="btn-primary" type="button" data-action="open-own">View Your Personal Jellyreel</button>' : ''}
+          </div>`, null, '<div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>'),
+      ];
+    }
+
+    const span = DATA.meta.cleaning.span_days || 334;
+    const stripPct = Math.min(100, (s.days_nonstop / span) * 100).toFixed(1);
+    const maxShowH = s.top_shows[0]?.hours || 1;
+    const showRows = s.top_shows.map((it, i) => `
+      <li style="--i:${i}">
+        <div class="rank-fill" style="--bar:${Math.round(it.hours / maxShowH * 100)}%"></div>
+        <span class="rk">${i + 1}</span>
+        ${posterImg(it.title, 'poster-thumb')}
+        <span class="nm">${escapeHtml(it.title)}<span class="submeta">${fmtNum(it.episodes)} eps · ${it.viewers} viewers</span></span>
+        <span class="vl">${fmtNum(it.hours)} h</span>
+      </li>`).join('');
+
+    const movieTickets = s.top_movies.map((m, i) => `
+      <div class="ticket" style="--i:${i}">
+        <span class="rk">${i + 1}</span>
+        ${posterImg(m.title, 'poster-thumb')}
+        <span class="nm">${escapeHtml(m.title)}</span>
+        <span class="pill-dark">${fmtNum(m.hours)} h · ${m.viewers} ${m.viewers === 1 ? 'viewer' : 'viewers'}</span>
+      </div>`).join('');
+
+    const wMax = Math.max(...s.weekday.hours, 1);
+    const weekRows = s.weekday.names.map((nm, i) => {
+      const h = s.weekday.hours[i];
+      return `<div class="wk ${i === 5 ? 'sat' : ''}" style="--i:${i};--w:${(h / wMax * 100).toFixed(1)}%">
+        <span>${escapeHtml(nm)}</span>
+        <div class="wk-track"><div class="wk-bar"></div></div>
+        <b>${fmtNum(h)} h</b>
+      </div>`;
+    }).join('');
+
+    const hasPartialMonths = s.months.some(m => m.partial);
+
+    const pCards = s.personalities.map((p, i) => {
+      const canOpen = Boolean(USERS_BY_NAME[p.user]);
+      const tag = canOpen ? 'button' : 'div';
+      const attrs = canOpen ? `type="button" data-pick-user="${escapeHtml(p.user)}"` : '';
+      return `
+      <${tag} class="card p${i % 4}" ${attrs} style="--i:${i}">
+        <div class="card-top">
+          <span class="who">${escapeHtml(p.user)}</span>
+          ${archetypeGlyph(p.archetype)}
+        </div>
+        <b class="type">${escapeHtml(p.archetype)}</b>
+        <span class="why">${escapeHtml(p.blurb)}</span>
+        <span class="meta"><span>${fmtNum(p.hours)} h · fav: ${escapeHtml(p.fav)}</span>${canOpen ? '<span class="card-cta">View →</span>' : ''}</span>
+      </${tag}>`;
+    }).join('');
+
+    const topPair = s.watch_twins?.top_pairs?.[0];
+    const otherPairs = s.watch_twins?.top_pairs?.slice(1) || [];
+    const mostShared = s.watch_twins?.most_shared;
+    const twinsBody = topPair ? `
+      <p class="kicker">Watch Twins · Taste Match</p>
+      <h2>Separated at queue</h2>
+      <div class="twin-hero">
+        <div class="twin-head">
+          <div class="twin-names">
+            ${userLink(topPair.user_a)}
+            <span style="color:var(--mint)"> × </span>
+            ${userLink(topPair.user_b)}
+          </div>
+          <span class="match-badge">${topPair.match_pct}% match · ${topPair.shared_count} shared</span>
+        </div>
+        ${renderSharedPosterStrip(topPair.shared_titles)}
+      </div>
+      <div class="twin-grid">
+        ${otherPairs.map(pr => `
+          <div class="twin-mini">
+            <div class="twin-mini-top">
+              <span>${userLink(pr.user_a)} × ${userLink(pr.user_b)}</span>
+              <span class="twin-mini-pct">${pr.match_pct}%</span>
+            </div>
+            <span style="font-size:12px;opacity:.8">${pr.shared_count} shared · ${escapeHtml(pr.shared_titles.slice(0, 2).join(', '))}</span>
+          </div>`).join('')}
+        ${mostShared ? `
+          <div class="twin-mini" style="border-color:rgba(255,213,61,.45)">
+            <div class="twin-mini-top">
+              <span>${userLink(mostShared.user_a)} × ${userLink(mostShared.user_b)}</span>
+              <span class="twin-mini-pct">${mostShared.shared_count} shared</span>
+            </div>
+            <span style="font-size:12px;opacity:.8">Most titles in common · ${escapeHtml(mostShared.shared_titles.slice(0, 2).join(', '))}</span>
+          </div>` : ''}
+      </div>` : '';
+
+    const buildOutroPodium = () => {
+      let kicker = 'The top three, by hours watched';
+      let items = [];
+      let hasMedia = false;
+
+      if (s.top_users && s.top_users.length) {
+        items = s.top_users.slice(0, 3).map(u => ({ label: u.user, hours: u.hours, media: '' }));
+      } else if (s.top_actors && s.top_actors.length) {
+        kicker = s.top_actors.length >= 3 ? 'The top three stars, by hours watched' : 'Most-watched stars';
+        hasMedia = true;
+        items = s.top_actors.slice(0, 3).map(a => ({ label: a.name, hours: a.hours, media: faceImg(a.name, 'face step-avatar') }));
+      } else if (s.top_directors && s.top_directors.length) {
+        kicker = s.top_directors.length >= 3 ? 'The top three directors, by hours watched' : 'Most-watched directors';
+        hasMedia = true;
+        items = s.top_directors.slice(0, 3).map(d => ({ label: d.name, hours: d.hours, media: faceImg(d.name, 'face step-avatar') }));
+      } else {
+        const titles = [
+          ...(s.top_shows || []).map(x => ({ title: x.title, hours: x.hours })),
+          ...(s.top_movies || []).map(x => ({ title: x.title, hours: x.hours })),
+        ].sort((a, b) => b.hours - a.hours).slice(0, 3);
+        if (titles.length) {
+          kicker = titles.length >= 3 ? 'The top three titles, by hours watched' : 'Top watched titles';
+          hasMedia = true;
+          items = titles.map(t => ({ label: t.title, hours: t.hours, media: posterImg(t.title, 'poster-thumb step-poster') }));
+        }
+      }
+
+      if (!items.length) return '';
+      const order = [1, 0, 2].filter(idx => items[idx]);
+      const steps = order.map((idx, pos) => `
+        <div class="step st${idx}" style="--i:${pos}">
+          ${items[idx].media}
+          <span class="who">${escapeHtml(items[idx].label)}</span>
+          <b>${fmtNum(items[idx].hours)} h</b>
+          <div class="blk">${idx + 1}</div>
+        </div>`).join('');
+      return `<p class="kicker">${kicker}</p><div class="podium${hasMedia ? ' podium-media' : ''}">${steps}</div>`;
+    };
+    const podiumHtml = buildOutroPodium();
+
+    return [
+      slideHtml('s-cover', `
+        <p class="kicker">Your Jellyfin server’s year</p>
+        <h1 class="mega">Jellyreel<br><span class="yr">${escapeHtml(yr.short)}</span></h1>
+        <p class="sub">${escapeHtml(DATA.meta.range[0])} — ${escapeHtml(DATA.meta.range[1])} · ${s.users} active viewers</p>
+        <div class="cta-row">
+          <button class="btn-primary" type="button" data-action="next">Start Story ↓</button>
+          ${ownUser ? '<button class="btn-ghost" type="button" data-action="open-own">View Your Personal Jellyreel</button>' : ''}
+        </div>`, null, '<div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>'),
+
+      slideHtml('s-hours', `
+        <p class="kicker">Together, you watched</p>
+        <p class="huge">${countSpan(s.hours)}</p>
+        <p class="unit">hours</p>
+        <p class="punch">That’s <b>${s.days_nonstop} days</b> of nonstop screen time across a ${span}-day span.</p>
+        <div class="year-strip">
+          <div class="strip-head"><span>${s.days_nonstop} days straight</span><span>${span}-day window</span></div>
+          <div class="strip-track"><div class="strip-fill" style="--pct:${stripPct}%"></div></div>
+        </div>`),
+
+      slideHtml('s-grid', `
+        <p class="kicker">By the numbers</p>
+        <div class="tiles">
+          <div class="tile"><b>${countSpan(s.plays)}</b><span>cleaned plays</span></div>
+          <div class="tile"><b>${countSpan(s.episodes)}</b><span>episodes played</span></div>
+          <div class="tile"><b>${countSpan(s.titles)}</b><span>distinct titles</span></div>
+          <div class="tile"><b>${countSpan(s.users)}</b><span>of you pressing play</span></div>
+        </div>
+        <div class="split-bar">
+          <div class="split-track"><div class="split-shows" style="--show-pct:${s.show_share}%"></div></div>
+          <div class="split-labels"><span>${s.show_share}% TV Shows (${s.shows} series)</span><span>${100 - s.show_share}% Movies (${s.movies} films)</span></div>
+        </div>
+        <p class="fine">${DATA.meta.cleaning.total_accounts} accounts logged activity between ${escapeHtml(DATA.meta.range[0])} and ${escapeHtml(DATA.meta.range[1])} (${DATA.meta.cleaning.dropped_short} plays under ${DATA.meta.min_seconds}s dropped).</p>`),
+
+      slideHtml('s-shows', `
+        <p class="kicker">Top shows</p>
+        <h2>The ones you couldn’t stop watching</h2>
+        <ol class="rank">${showRows}</ol>`, s.top_shows[0]?.title),
+
+      slideHtml('s-movies', `
+        <p class="kicker">Top movies</p>
+        <h2>Movie night, sorted</h2>
+        <div class="tickets">${movieTickets}</div>
+        <p class="fine">Ranked by hours watched.</p>`, s.top_movies[0]?.title),
+
+      ...renderCastSlides(s, false),
+      ...renderGenreSlide(s.genre_mix, false),
+      ...renderAgeSlide(s.release, false),
+
+      slideHtml('s-crowd reveal-poster', `
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="kicker">The one everyone watched</p>
+            <h2 class="title-xl">${escapeHtml(s.crowd_favorite.title)}</h2>
+            <div class="heads">${Array.from({ length: s.crowd_favorite.viewers }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+            <p class="punch"><b>${s.crowd_favorite.viewers} different people</b> pressed play on it. More than anything else on the server.</p>
+          </div>
+          ${posterImg(s.crowd_favorite.title, 'poster-hero')}
+        </div>`, s.crowd_favorite.title),
+
+      ...(s.binge ? [slideHtml('s-binge', `
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="kicker">Binge of the year</p>
+            <p class="huge">${countSpan(s.binge.eps)}</p>
+            <p class="unit">episodes of ${escapeHtml(s.binge.show)}</p>
+            <div class="dots">${Array.from({ length: s.binge.eps }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+            <p class="punch">${s.binge.user ? `<b>${escapeHtml(s.binge.user)}</b> pulled this off` : 'Watched'} in a single day: ${escapeHtml(s.binge.day)} · <b>${fmtNum(s.binge.hours)} hours</b>.</p>
+          </div>
+          ${posterImg(s.binge.show, 'poster-hero')}
+        </div>`, s.binge.show)] : []),
+
+      ...(s.devotion ? [slideHtml('s-devotion reveal-poster', `
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="kicker">Most devoted fan</p>
+            <h2 class="title-xl">${s.devotion.user ? `${escapeHtml(s.devotion.user)} <span class="x">×</span> ` : ''}${escapeHtml(s.devotion.show)}</h2>
+            <div class="badge-row">
+              <span class="stat-chip">${s.devotion.hours} hours</span>
+              <span class="stat-chip">${s.devotion.eps} distinct episodes</span>
+            </div>
+            <p class="punch">Nobody spent longer locked into a single series all year.</p>
+          </div>
+          ${posterImg(s.devotion.show, 'poster-hero')}
+        </div>`, s.devotion.show)] : []),
+
+      ...renderJourneySlide(s.journeys, false),
+
+      slideHtml('s-clock', `
+        <p class="kicker">Prime time (Israel time)</p>
+        <div class="clock-wrap">
+          ${renderClockSvg(s.hour_hist, s.peak_hour)}
+          <div class="clock-hint">Hover or tap any hour wedge · Teal arc = 00:00–04:59</div>
+        </div>
+        <p class="punch"><b>${fmtNum(s.night_owl.total)} hours</b> watched after midnight.${s.night_owl.user ? ` Night owl crown: <b>${escapeHtml(s.night_owl.user)}</b> (${fmtNum(s.night_owl.hours)} h).` : ''}</p>`),
+
+      slideHtml('s-week', `
+        <p class="kicker">The week</p>
+        <h2>Shabbat: observed.</h2>
+        <div class="week-box">${weekRows}</div>
+        <div class="avg-note">Every other day averaged ${fmtNum(s.weekday.other_avg)} h vs Saturday’s ${fmtNum(s.weekday.sat_hours)} h</div>`),
+
+      slideHtml('s-months', `
+        <p class="kicker">Month by month</p>
+        ${renderMonthsChart(s.months, s.months.map(m => m.hours))}
+        <div class="busiest-card">
+          <div>
+            <div style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--lime);font-weight:700">Busiest single day</div>
+            <div style="font-size:20px;font-weight:800">${escapeHtml(s.busiest.day)} · ${s.busiest.hours} h</div>
+          </div>
+          <div style="font-size:13px;opacity:.88">${s.busiest.plays} plays · ${s.busiest.viewers} viewers · mostly <b>${escapeHtml(s.busiest.top)}</b></div>
+        </div>
+        ${hasPartialMonths ? '<p class="fine">Hatched bars are partial months.</p>' : ''}`),
+
+      renderHeatmapSlide(null),
+
+      renderDevicesSlide(s.devices, false),
+
+      ...(s.personalities && s.personalities.length ? [slideHtml('s-people', `
+        <p class="kicker">${s.personalities.some(p => USERS_BY_NAME[p.user]) ? 'Top watchers · Click your card' : 'Top watchers'}</p>
+        <h2>What kind of viewer are you?</h2>
+        <div class="cards">${pCards}</div>`)] : []),
+
+      ...(twinsBody ? [slideHtml('s-twins', twinsBody)] : []),
+
+      ...renderBookendsSlide(s.bookends, false),
+
+      slideHtml('s-outro', `
+        <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+        ${podiumHtml || `<p class="kicker">Server Jellyreel ${escapeHtml(yr.short)}</p>`}
+        <h2 class="bye">See you next year.</h2>
+        <div class="outro-actions">
+          <button class="btn-primary" type="button" data-action="download-poster">Download Jellyreel Poster (PNG)</button>
+          ${ownUser ? '<button class="btn-ghost" type="button" data-action="open-own">View Your Personal Jellyreel</button>' : ''}
+        </div>
+        <p class="fine">Data from ${escapeHtml(DATA.meta.source || 'Jellyfin')} · ${escapeHtml(DATA.meta.range[0])} – ${escapeHtml(DATA.meta.range[1])} · plays under ${DATA.meta.min_seconds}s dropped · ${DATA.meta.long_plays === 'drop' ? 'plays over ' + DATA.meta.max_hours + 'h dropped' : 'capped at ' + DATA.meta.max_hours + 'h'} · ${escapeHtml(DATA.meta.tz)}</p>`),
+    ];
+  }
+
+  function buildUserSlides(u) {
+    const slides = [];
+    const yr = seasonLabels();
+    const displayUnit = unitLabel(u.hours_display, u.hours_unit);
+
+    slides.push(slideHtml('s-cover', `
+      <div class="user-badge">${u.rank > 0 ? `#${u.rank} of ${DATA.server.users} viewers · ${u.share_pct}% of server time` : 'Personal Jellyreel · Excluded from server stats'}</div>
+      <h1 class="mega">${escapeHtml(u.user)}<br><span class="yr">${escapeHtml(yr.short)}</span></h1>
+      <p class="sub">${escapeHtml(DATA.meta.range[0])} — ${escapeHtml(DATA.meta.range[1])}</p>
+      <div class="cta-row">
+        <button class="btn-primary" type="button" data-action="next">Open Personal Jellyreel ↓</button>
+        <button class="btn-ghost" type="button" data-action="back-server">See server stats</button>
+      </div>`, null, '<div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>'));
+
+    slides.push(slideHtml('s-hours', `
+      <p class="kicker">Your screen time</p>
+      <p class="huge">${countSpan(u.hours_display)}</p>
+      <p class="unit">${escapeHtml(displayUnit)}</p>
+      <p class="punch">Across <b>${u.active_days} active days</b> (${u.hours_exact} h total · ${u.days_nonstop} days nonstop).</p>
+      ${u.merged ? `<p class="fine">Includes ${u.merged.map(m => `${fmtNum(m.hours)} h on ${escapeHtml(m.label)}`).join(' and ')}, where you also watch.</p>` : ''}`));
+
+    slides.push(slideHtml('s-grid', `
+      <p class="kicker">Your year by the numbers</p>
+      <div class="tiles">
+        <div class="tile"><b>${countSpan(u.plays)}</b><span>cleaned plays</span></div>
+        <div class="tile"><b>${countSpan(u.episodes)}</b><span>episodes played</span></div>
+        <div class="tile"><b>${countSpan(u.titles)}</b><span>distinct titles</span></div>
+        <div class="tile">${u.rank > 0 ? `<b>#${u.rank}</b><span>server rank</span>` : `<b>${u.longest_streak.days}d</b><span>longest streak</span>`}</div>
+      </div>
+      <div class="split-bar">
+        <div class="split-track"><div class="split-shows" style="--show-pct:${u.show_share}%"></div></div>
+        <div class="split-labels"><span>${u.show_share}% TV Shows</span><span>${100 - u.show_share}% Movies</span></div>
+      </div>`));
+
+    if (u.top_shows.length) {
+      const maxH = u.top_shows[0].hours || 0.1;
+      const rows = u.top_shows.map((it, i) => `
+        <li style="--i:${i}">
+          <div class="rank-fill" style="--bar:${Math.round(it.hours / maxH * 100)}%"></div>
+          <span class="rk">${i + 1}</span>
+          ${posterImg(it.title, 'poster-thumb')}
+          <span class="nm">${escapeHtml(it.title)}<span class="submeta">${it.episodes} episodes</span></span>
+          <span class="vl">${it.hours} h</span>
+        </li>`).join('');
+      slides.push(slideHtml('s-shows', `<p class="kicker">Your top shows</p><h2>Your heavy rotation</h2><ol class="rank">${rows}</ol>`, u.top_shows[0].title));
+    }
+
+    if (u.top_movies.length) {
+      const tickets = u.top_movies.map((m, i) => `
+        <div class="ticket" style="--i:${i}">
+          <span class="rk">${i + 1}</span>
+          ${posterImg(m.title, 'poster-thumb')}
+          <span class="nm">${escapeHtml(m.title)}</span>
+          <span class="pill-dark">${fmtNum(m.hours)} h</span>
+        </div>`).join('');
+      slides.push(slideHtml('s-movies', `<p class="kicker">Your top movies</p><h2>Feature presentations</h2><div class="tickets">${tickets}</div>`, u.top_movies[0].title));
+    }
+
+    slides.push(...renderCastSlides(u, true));
+    slides.push(...renderGenreSlide(u.genre_mix, true));
+    slides.push(...renderAgeSlide(u.release, true));
+
+    if (u.binge) {
+      const dotCount = Math.min(u.binge.eps, 48);
+      slides.push(slideHtml('s-binge', `
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="kicker">Your biggest binge</p>
+            <p class="huge">${countSpan(u.binge.eps)}</p>
+            <p class="unit">${u.binge.eps === 1 ? 'episode' : 'episodes'} of ${escapeHtml(u.binge.show)}</p>
+            <div class="dots">${Array.from({ length: dotCount }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
+            <p class="punch">All in one day: <b>${escapeHtml(u.binge.day)}</b> · <b>${fmtNum(u.binge.hours)} hours</b>.</p>
+          </div>
+          ${posterImg(u.binge.show, 'poster-hero')}
+        </div>`, u.binge.show));
+    }
+
+    if (u.devotion) {
+      slides.push(slideHtml('s-devotion reveal-poster', `
+        <div class="hero-split">
+          <div class="hero-copy">
+            <p class="kicker">Your #1 obsession</p>
+            <h2 class="title-xl">${escapeHtml(u.devotion.show)}</h2>
+            <div class="badge-row">
+              <span class="stat-chip">${u.devotion.hours} hours</span>
+              <span class="stat-chip">${u.devotion.eps} distinct episodes</span>
+            </div>
+            <p class="punch">Your most-watched series of ${escapeHtml(yr.full)}.</p>
+          </div>
+          ${posterImg(u.devotion.show, 'poster-hero')}
+        </div>`, u.devotion.show));
+    }
+
+    slides.push(...renderJourneySlide(u.journeys, true));
+
+    slides.push(slideHtml('s-clock', `
+      <p class="kicker">Your watch clock</p>
+      <div class="clock-wrap">
+        ${renderClockSvg(u.hour_hist, u.peak_hour)}
+        <div class="clock-hint">Hover or tap any hour wedge · Teal arc = 00:00–04:59</div>
+      </div>
+      <p class="punch">Peak hour: <b>${String(u.peak_hour).padStart(2, '0')}:00</b> · <b>${fmtNum(u.night_hours)} h</b> after midnight.</p>`));
+
+    const wMax = Math.max(...u.weekday, 0.1);
+    const weekRows = DATA.server.weekday.names.map((nm, i) => {
+      const h = u.weekday[i];
+      return `<div class="wk ${i === 5 ? 'sat' : ''}" style="--i:${i};--w:${(h / wMax * 100).toFixed(1)}%">
+        <span>${escapeHtml(nm)}</span>
+        <div class="wk-track"><div class="wk-bar"></div></div>
+        <b>${h} h</b>
+      </div>`;
+    }).join('');
+    slides.push(slideHtml('s-week', `
+      <p class="kicker">Your weekly rhythm</p>
+      <h2>Day by day</h2>
+      <div class="week-box">${weekRows}</div>`));
+
+    slides.push(slideHtml('s-months', `
+      <p class="kicker">Your year, month by month</p>
+      ${renderMonthsChart(DATA.server.months, u.months)}
+      <div class="busiest-card">
+        <div>
+          <div style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--lime);font-weight:700">Your busiest day</div>
+          <div style="font-size:20px;font-weight:800">${escapeHtml(u.busiest.day)} · ${u.busiest.hours} h</div>
+        </div>
+        <div style="font-size:13px;opacity:.88">${u.busiest.plays} ${u.busiest.plays === 1 ? 'play' : 'plays'} · top: <b>${escapeHtml(u.busiest.top)}</b></div>
+      </div>`));
+
+    slides.push(renderHeatmapSlide(u));
+
+    slides.push(renderDevicesSlide(u.devices, true));
+
+    const p = u.personality;
+    const traitRows = TRAIT_ORDER.map(tr => {
+      const ratio = p.ratios[tr] ?? 0;
+      const pct = Math.min(100, Math.round((ratio / 3) * 100));
+      return `<div class="trait-row">
+        <span>${escapeHtml(tr)}</span>
+        <div class="trait-track"><div class="trait-base" title="Top-8 average (1.0x)"></div><div class="trait-fill" style="--tw:${pct}%"></div></div>
+        <span style="text-align:right;font-variant-numeric:tabular-nums">${ratio.toFixed(1)}×</span>
+      </div>`;
+    }).join('');
+    slides.push(slideHtml('s-people s-arch', `
+      <p class="kicker">Your viewer archetype</p>
+      <div class="arch-card"><div class="arch-flip">
+        <h2 class="arch-front">${archetypeGlyph(p.archetype)} ${escapeHtml(p.archetype)}</h2>
+        <div class="arch-back" aria-hidden="true"></div>
+      </div></div>
+      <div class="trait-box">
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:.1em;opacity:.75;font-weight:700">How you index vs Top-8 average (1.0× dashed line)</div>
+        ${traitRows}
+      </div>`));
+
+    if (u.watch_twins && u.watch_twins.length) {
+      const mainTwin = u.watch_twins[0];
+      const runners = u.watch_twins.slice(1);
+      slides.push(slideHtml('s-twins', `
+        <p class="kicker">Your Watch Twin</p>
+        <h2>Someone here watches a lot like you…</h2>
+        <div class="twin-hero">
+          <div class="twin-head">
+            <div class="twin-names">
+              <span class="tw-a">${escapeHtml(u.user)}</span>
+              <span class="tw-x" style="color:var(--mint)">&nbsp;×&nbsp;</span>
+              <span class="tw-slot"><span class="tw-q" aria-hidden="true">?</span>${userLink(mainTwin.user, 'twin-link tw-b')}</span>
+            </div>
+            <span class="match-badge"><span class="count" data-to="${mainTwin.match_pct}" data-delay="350" data-dur="1000">${mainTwin.match_pct}</span>% taste match · ${mainTwin.shared_count} shared</span>
+          </div>
+          ${renderSharedPosterStrip(mainTwin.shared_titles)}
+        </div>
+        ${runners.length ? `<div class="twin-grid">${runners.map(rt => `
+          <div class="twin-mini">
+            <div class="twin-mini-top"><span>${escapeHtml(rt.user)}</span><span class="twin-mini-pct">${rt.match_pct}%</span></div>
+            <span style="font-size:12px;opacity:.8">${rt.shared_count} shared · ${escapeHtml(rt.shared_titles[0] || '')}</span>
+          </div>`).join('')}</div>` : ''}`));
+    }
+
+    slides.push(...renderBookendsSlide(u.bookends, true));
+
+    slides.push(slideHtml('s-outro', `
+      <canvas class="confetti-canvas" id="confetti-canvas"></canvas>
+      <p class="kicker">${escapeHtml(u.user)}’s ${escapeHtml(yr.full)} recap</p>
+      <h2 class="bye">${fmtNum(u.hours_display)} ${escapeHtml(displayUnit)}.</h2>
+      <p class="punch" style="margin-inline:auto;text-align:center">${u.rank > 0 ? `Rank <b>#${u.rank}</b> of ${DATA.server.users} · ` : ''}<b>${escapeHtml(p.archetype)}</b> · Top title: <b>${escapeHtml(p.fav)}</b></p>
+      <div class="outro-actions">
+        <button class="btn-primary" type="button" data-action="download-poster">Download My Jellyreel Poster (PNG)</button>
+        <button class="btn-ghost" type="button" data-action="back-server">See server stats</button>
+      </div>
+      <p class="fine">Data from ${escapeHtml(DATA.meta.source || 'Jellyfin')} · ${escapeHtml(DATA.meta.range[0])} – ${escapeHtml(DATA.meta.range[1])} · ${escapeHtml(DATA.meta.tz)}</p>`));
+
+    return slides;
+  }
+
+  function renderDeck(mode) {
+    state.mode = mode;
+    state.currentSlide = 0;
+    if (state.observer) state.observer.disconnect();
+
+    const deck = document.getElementById('deck');
+    const isServer = mode === 'server';
+    const userObj = isServer ? null : USERS_BY_NAME[mode];
+    const htmlList = isServer || !userObj ? buildServerSlides() : buildUserSlides(userObj);
+    deck.innerHTML = htmlList.join('');
+
+    state.slides = [...deck.querySelectorAll('.slide')];
+    const yr = seasonLabels();
+    const label = isServer || !userObj ? `Server Jellyreel ${yr.short}` : `${userObj.user}’s Jellyreel ${yr.short}`;
+    document.getElementById('mode-label').textContent = label;
+    document.title = `Jellyreel ${yr.short}`;
+
+    const barsEl = document.getElementById('story-bars');
+    barsEl.innerHTML = state.slides.map((_, i) => `<button class="story-bar" type="button" data-jump="${i}" aria-label="Go to slide ${i + 1}"><i></i></button>`).join('');
+    barsEl.querySelectorAll('.story-bar').forEach(btn => {
+      btn.addEventListener('click', () => goToSlide(Number(btn.dataset.jump)));
+    });
+
+    bindDeckInteractions(deck);
+    bindObserver();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    updateNavUI(0);
+    if (state.slides[0]) activateSlide(state.slides[0], 0);
+  }
+
+  function bindDeckInteractions(deck) {
+    deck.querySelectorAll('[data-action="next"]').forEach(b => b.addEventListener('click', () => goToSlide(state.currentSlide + 1)));
+    deck.querySelectorAll('[data-action="open-own"]').forEach(b => b.addEventListener('click', () => renderDeck(ownUser)));
+    deck.querySelectorAll('[data-action="back-server"]').forEach(b => b.addEventListener('click', () => renderDeck('server')));
+    deck.querySelectorAll('[data-action="download-poster"]').forEach(b => b.addEventListener('click', downloadPoster));
+    deck.querySelectorAll('[data-pick-user]').forEach(b => b.addEventListener('click', () => renderDeck(b.dataset.pickUser)));
+
+    const hourText = deck.querySelector('#clock-hour');
+    const subText = deck.querySelector('#clock-sub');
+    if (hourText && subText) {
+      deck.querySelectorAll('.clock-wedge').forEach(w => {
+        const showHour = () => {
+          const h = String(w.dataset.hour).padStart(2, '0');
+          const hrs = Number(w.dataset.hours);
+          hourText.textContent = `${h}:00`;
+          subText.textContent = `${fmtNum(hrs)} H WATCHED`;
+        };
+        w.addEventListener('mouseenter', showHour);
+        w.addEventListener('click', showHour);
+      });
+    }
+
+    const mTip = deck.querySelector('#month-tip');
+    if (mTip) {
+      deck.querySelectorAll('.mo').forEach(mo => {
+        const showMo = () => { mTip.textContent = `${mo.dataset.label}: ${mo.dataset.hours} hours watched`; };
+        mo.addEventListener('mouseenter', showMo);
+        mo.addEventListener('click', showMo);
+      });
+    }
+
+    const hmTip = deck.querySelector('#hm-tip');
+    if (hmTip) {
+      deck.querySelectorAll('.hm-cell').forEach(cell => {
+        const showDay = () => { hmTip.textContent = cell.dataset.hmInfo; };
+        cell.addEventListener('mouseenter', showDay);
+        cell.addEventListener('click', showDay);
+      });
+    }
+  }
+
+  // Animate a .count element to data-to. Optional: data-from (start value), data-decimals,
+  // data-plain (no thousands separator, for years), data-dur and data-delay in ms, and data-lock:
+  // crawl through the last stretch (steeper ease) and finish with a small bump (class "locked").
+  function countUp(el) {
+    const to = Number(el.dataset.to);
+    if (el.dataset.done) return;
+    el.dataset.done = '1';
+    const from = Number(el.dataset.from || 0);
+    const dec = Number(el.dataset.decimals || 0);
+    const fmt = v => dec ? v.toFixed(dec) : (el.dataset.plain ? String(Math.round(v)) : fmtNum(Math.round(v)));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = fmt(to);
+      return;
+    }
+    const lock = !!el.dataset.lock;
+    const power = lock ? 5 : 3;
+    const dur = Number(el.dataset.dur || 1100);
+    const delay = Number(el.dataset.delay || 0);
+    el.textContent = fmt(from);
+    const t0 = performance.now() + delay;
+    function step(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      el.textContent = fmt(from + (to - from) * (1 - Math.pow(1 - k, power)));
+      if (k < 1) requestAnimationFrame(step);
+      else if (lock) el.classList.add('locked');
+    }
+    requestAnimationFrame(step);
+  }
+
+  // Slot-machine reel: flick through genre names, slowing down, and land on data-final.
+  function spinReel(reel) {
+    if (reel.dataset.done) return;
+    reel.dataset.done = '1';
+    const box = reel.closest('.signature');
+    const final = reel.dataset.final;
+    const land = () => {
+      reel.textContent = final;
+      reel.classList.remove('spinning');
+      reel.classList.add('landed');
+      box?.classList.add('landed');
+    };
+    const tease = reel.dataset.tease;
+    const pool = JSON.parse(reel.dataset.pool || '[]').filter(n => n !== final && n !== tease);
+    if (!pool.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return land();
+    // 12 ticks with gaps growing from 45 ms to about 190 ms (about 1.1 s of spinning after a 0.55 s wait),
+    // then the reel stops on the decoy as if that were the answer, holds 0.4 s, and clicks over.
+    const gaps = Array.from({ length: 12 }, (_, i) => 45 + Math.round(145 * Math.pow(i / 11, 2)));
+    let t = 550, last = '';
+    reel.classList.add('spinning');
+    gaps.forEach((gap, i) => {
+      t += gap;
+      setTimeout(() => {
+        let name;
+        do { name = pool[Math.floor(Math.random() * pool.length)]; } while (pool.length > 1 && name === last);
+        last = name;
+        reel.textContent = name;
+      }, t);
+    });
+    if (!tease) return void setTimeout(land, t + 220);
+    setTimeout(() => {
+      reel.textContent = tease;
+      reel.classList.remove('spinning');
+      reel.classList.add('teasing');
+    }, t + 220);
+    setTimeout(() => { reel.classList.remove('teasing'); land(); }, t + 620);
+  }
+
+  function launchConfetti(canvas) {
+    if (!canvas || canvas.dataset.fired || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    canvas.dataset.fired = '1';
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width || window.innerWidth;
+    canvas.height = rect.height || window.innerHeight;
+    const colors = ['#d4ff33', '#ff2e88', '#32f5c0', '#ffd53d', '#ff6b1a'];
+    const parts = Array.from({ length: 54 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 2.4,
+      vy: 2 + Math.random() * 3.5,
+      size: 6 + Math.random() * 6,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.14,
+      color: colors[Math.floor(Math.random() * colors.length)],
+    }));
+    let frames = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of parts) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      frames += 1;
+      if (frames < 150) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function activateSlide(slide, idx) {
+    slide.classList.add('in');
+    slide.querySelectorAll('.count').forEach(countUp);
+    slide.querySelectorAll('.reel').forEach(spinReel);
+    const confetti = slide.querySelector('#confetti-canvas');
+    if (confetti) launchConfetti(confetti);
+    updateNavUI(idx);
+  }
+
+  function updateNavUI(idx) {
+    state.currentSlide = idx;
+    const total = state.slides.length;
+    document.getElementById('slide-count').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+    document.getElementById('btn-prev').disabled = idx <= 0;
+    document.getElementById('btn-next').disabled = idx >= total - 1;
+    const bars = document.querySelectorAll('.story-bar');
+    bars.forEach((b, i) => {
+      b.classList.toggle('done', i < idx);
+      b.classList.toggle('active', i === idx);
+      if (i !== idx || !state.autoplay) b.style.setProperty('--fill', i < idx ? '100%' : (i === idx ? '100%' : '0%'));
+    });
+    if (state.autoplay) state.autoStart = performance.now();
+  }
+
+  function bindObserver() {
+    state.observer = new IntersectionObserver(entries => {
+      for (const en of entries) {
+        if (!en.isIntersecting) continue;
+        const idx = state.slides.indexOf(en.target);
+        if (idx !== -1) activateSlide(en.target, idx);
+      }
+    }, { threshold: 0.52 });
+    state.slides.forEach(s => state.observer.observe(s));
+  }
+
+  function goToSlide(idx) {
+    const clamped = Math.max(0, Math.min(idx, state.slides.length - 1));
+    state.slides[clamped]?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function setAutoplay(on) {
+    state.autoplay = on;
+    const btn = document.getElementById('btn-autoplay');
+    btn.classList.toggle('is-playing', on);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? '❚❚ Playing' : '▶ Autoplay';
+    if (state.autoTimer) {
+      cancelAnimationFrame(state.autoTimer);
+      state.autoTimer = null;
+    }
+    if (!on) {
+      updateNavUI(state.currentSlide);
+      return;
+    }
+    state.autoStart = performance.now();
+    const DUR = 6500;
+    function loop(now) {
+      if (!state.autoplay) return;
+      const pct = Math.min(100, ((now - state.autoStart) / DUR) * 100);
+      const activeBar = document.querySelectorAll('.story-bar')[state.currentSlide];
+      if (activeBar) activeBar.style.setProperty('--fill', `${pct.toFixed(1)}%`);
+      if (pct >= 100) {
+        if (state.currentSlide < state.slides.length - 1) {
+          goToSlide(state.currentSlide + 1);
+          state.autoStart = now;
+        } else {
+          setAutoplay(false);
+          return;
+        }
+      }
+      state.autoTimer = requestAnimationFrame(loop);
+    }
+    state.autoTimer = requestAnimationFrame(loop);
+  }
+
+  function loadImage(src) {
+    return new Promise(res => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => res(null);
+      img.src = src;
+    });
+  }
+
+  async function renderPosterDataUrl(mode) {
+    if (document.fonts && document.fonts.ready) {
+      try { await document.fonts.ready; } catch (_) {}
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+    grad.addColorStop(0, '#14082b');
+    grad.addColorStop(0.55, '#240b52');
+    grad.addColorStop(1, '#0c0a14');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    ctx.strokeStyle = 'rgba(255,46,136,0.45)';
+    ctx.lineWidth = 28;
+    ctx.beginPath();
+    ctx.arc(980, 180, 320, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(212,255,51,0.38)';
+    ctx.lineWidth = 22;
+    ctx.beginPath();
+    ctx.arc(110, 1740, 220, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const isServer = mode === 'server' || !USERS_BY_NAME[mode];
+    const s = DATA.server;
+    const u = isServer ? null : USERS_BY_NAME[mode];
+
+    const yr = seasonLabels();
+    ctx.fillStyle = '#d4ff33';
+    ctx.font = '800 44px "Bricolage Grotesque", system-ui, sans-serif';
+    ctx.fillText(isServer ? `JELLYREEL SERVER ${yr.short.toUpperCase()}` : `${u.user.toUpperCase()}’S JELLYREEL ${yr.short.toUpperCase()}`, 90, 150);
+
+    ctx.fillStyle = 'rgba(246,239,226,0.75)';
+    ctx.font = '600 32px "Bricolage Grotesque", system-ui, sans-serif';
+    ctx.fillText(`${DATA.meta.range[0]} — ${DATA.meta.range[1]}`, 90, 210);
+
+    // Hero poster artwork on right if available
+    const topTitle = isServer
+      ? (s.top_shows[0]?.title || s.top_movies[0]?.title)
+      : (u.top_shows[0]?.title || u.top_movies[0]?.title);
+    const posterUri = topTitle ? POSTERS[topTitle] : null;
+    if (posterUri) {
+      const img = await loadImage(posterUri);
+      if (img) {
+        ctx.save();
+        roundRect(ctx, 730, 250, 260, 390, 24);
+        ctx.clip();
+        ctx.drawImage(img, 730, 250, 260, 390);
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 4;
+        roundRect(ctx, 730, 250, 260, 390, 24);
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = '#f6efe2';
+    ctx.font = '800 210px "Bricolage Grotesque", system-ui, sans-serif';
+    const bigNum = isServer ? fmtNum(s.hours) : fmtNum(u.hours_display);
+    ctx.fillText(bigNum, 84, 480);
+
+    ctx.fillStyle = '#ff2e88';
+    ctx.font = '800 54px "Bricolage Grotesque", system-ui, sans-serif';
+    const bigUnit = isServer ? 'HOURS WATCHED' : `${unitLabel(u.hours_display, u.hours_unit).toUpperCase()} WATCHED`;
+    ctx.fillText(bigUnit, 90, 560);
+
+    const boxes = isServer ? [
+      ['PLAYS', fmtNum(s.plays)],
+      ['STREAK', `${s.daily_heatmap.longest_streak.days} DAYS`],
+      ['VIEWERS', String(s.users)],
+      ['PEAK HOUR', `${String(s.peak_hour).padStart(2, '0')}:00`],
+    ] : [
+      u.rank > 0 ? ['SERVER RANK', `#${u.rank} / ${s.users}`] : ['PLAYS', fmtNum(u.plays)],
+      ['WATCH TWIN', u.watch_twins[0] ? `${u.watch_twins[0].user} (${u.watch_twins[0].match_pct}%)` : '—'],
+      ['ARCHETYPE', u.personality.archetype],
+      ['PEAK HOUR', `${String(u.peak_hour).padStart(2, '0')}:00`],
+    ];
+
+    boxes.forEach(([lbl, val], idx) => {
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const x = 90 + col * 460;
+      const y = 670 + row * 220;
+      ctx.fillStyle = 'rgba(255,255,255,0.09)';
+      roundRect(ctx, x, y, 440, 190, 28);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(246,239,226,0.68)';
+      ctx.font = '700 26px "Bricolage Grotesque", system-ui, sans-serif';
+      ctx.fillText(lbl, x + 32, y + 60);
+      ctx.fillStyle = '#ffd53d';
+      ctx.font = '800 46px "Bricolage Grotesque", system-ui, sans-serif';
+      const clippedVal = val.length > 16 ? `${val.slice(0, 15)}…` : val;
+      ctx.fillText(clippedVal, x + 32, y + 136);
+    });
+
+    ctx.fillStyle = '#32f5c0';
+    ctx.font = '800 36px "Bricolage Grotesque", system-ui, sans-serif';
+    ctx.fillText(isServer ? 'TOP SHOWS' : (u.top_shows.length ? 'YOUR TOP SHOWS' : 'YOUR TOP MOVIES'), 90, 1200);
+
+    const listItems = isServer
+      ? s.top_shows.map((it, i) => `${i + 1}. ${it.title} (${it.hours}h)`)
+      : (u.top_shows.length
+          ? u.top_shows.map((it, i) => `${i + 1}. ${it.title} (${it.hours}h)`)
+          : u.top_movies.map((m, i) => `${i + 1}. ${m.title} (${m.hours}h)`));
+
+    ctx.fillStyle = '#f6efe2';
+    ctx.font = '700 40px "Bricolage Grotesque", system-ui, sans-serif';
+    listItems.slice(0, 5).forEach((line, i) => {
+      const clipped = line.length > 34 ? `${line.slice(0, 33)}…` : line;
+      ctx.fillText(clipped, 90, 1285 + i * 76);
+    });
+
+    ctx.fillStyle = 'rgba(246,239,226,0.58)';
+    ctx.font = '600 28px "Bricolage Grotesque", system-ui, sans-serif';
+    ctx.fillText(`${DATA.meta.source || 'Jellyfin'} · ${DATA.meta.tz}`, 90, 1810);
+
+    return canvas.toDataURL('image/png');
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  async function downloadPoster() {
+    const yr = seasonLabels();
+    const url = await renderPosterDataUrl(state.mode);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = state.mode === 'server' ? `jellyreel-${yr.slug}.png` : `jellyreel-${yr.slug}-${state.mode}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  window.__WRAPPED_API__ = {
+    getMode: () => state.mode,
+    getSlideCount: () => state.slides.length,
+    switchMode: mode => renderDeck(mode),
+    reload: (nextData) => {
+      DATA = nextData;
+      POSTERS = DATA.posters || {};
+      FACES = DATA.faces || {};
+      USERS_BY_NAME = Object.fromEntries(DATA.users.map(u => [u.user, u]));
+      const presetUser = findUserByName(window.__WRAPPED_USER__);
+      ownUser = presetUser;
+      const target = state.mode === 'server'
+        ? (DATA.server.plays === 0 && presetUser ? presetUser : 'server')
+        : (findUserByName(state.mode) || 'server');
+      renderDeck(target);
+    },
+    renderPosterDataUrl,
+  };
+
+  document.getElementById('btn-autoplay').addEventListener('click', () => setAutoplay(!state.autoplay));
+  document.getElementById('btn-prev').addEventListener('click', () => goToSlide(state.currentSlide - 1));
+  document.getElementById('btn-next').addEventListener('click', () => goToSlide(state.currentSlide + 1));
+
+  window.addEventListener('keydown', ev => {
+    if (document.activeElement && ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if (['ArrowDown', 'PageDown', ' '].includes(ev.key)) {
+      ev.preventDefault();
+      goToSlide(state.currentSlide + 1);
+    } else if (['ArrowUp', 'PageUp'].includes(ev.key)) {
+      ev.preventDefault();
+      goToSlide(state.currentSlide - 1);
+    }
+  });
+
+  function findUserByName(name) {
+    if (!name) return null;
+    const needle = String(name).trim().toLowerCase();
+    if (!needle) return null;
+    return DATA.users.find(u => u.user.toLowerCase() === needle)?.user || null;
+  }
+
+  function resolveInitialMode() {
+    const hash = window.location.hash || '';
+    const hashQuery = hash.includes('?') ? hash.split('?')[1] : hash.replace(/^#/, '');
+    const fromHash = new URLSearchParams(hashQuery).get('user');
+    const fromSearch = new URLSearchParams(window.location.search).get('user');
+    return findUserByName(fromHash || fromSearch) || 'server';
+  }
+
+  window.addEventListener('hashchange', () => {
+    const nextMode = resolveInitialMode();
+    ownUser = nextMode === 'server' ? null : nextMode;
+    if (nextMode !== state.mode) renderDeck(nextMode);
+  });
+
+  window.addEventListener('message', ev => {
+    if (ev.origin !== window.location.origin && ev.source !== window.parent) return;
+    if (ev.data && ev.data.type === 'wrapped:selectUser') {
+      const target = findUserByName(ev.data.user) || 'server';
+      ownUser = target === 'server' ? null : target;
+      if (target !== state.mode) renderDeck(target);
+    }
+  });
+
+  const initialMode = resolveInitialMode();
+  ownUser = initialMode === 'server' ? null : initialMode;
+  const preset = findUserByName(window.__WRAPPED_USER__);
+  if (preset) {
+    ownUser = preset;
+  }
+  renderDeck(preset || initialMode);
+};
+</script>
+<script>
+(() => {
+  const showMsg = (msg) => {
+    const box = document.createElement('div');
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:32px;'
+      + 'background:#0c0a14;color:#f4f1ff;font:600 18px/1.5 system-ui,sans-serif;text-align:center';
+    box.textContent = msg;
+    document.body.appendChild(box);
+  };
+
+  const api = window.parent && window.parent.ApiClient;
+  if (!api || !api.ajax) {
+    showMsg('Open Jellyreel from the Jellyreel page in Jellyfin.');
+    return;
+  }
+  showMsg('Loading Jellyreel…');
+
+  const privacyBtn = document.getElementById('btn-privacy');
+  let optedOut = false;
+
+  const paintPrivacyBtn = () => {
+    if (!privacyBtn) return;
+    privacyBtn.hidden = false;
+    privacyBtn.setAttribute('aria-pressed', optedOut ? 'true' : 'false');
+    privacyBtn.textContent = optedOut ? 'Share my stats: Off' : 'Share my stats: On';
+  };
+
+  if (privacyBtn) {
+    privacyBtn.addEventListener('click', () => {
+      const next = !optedOut;
+      privacyBtn.disabled = true;
+      api.ajax({
+        url: api.getUrl('Wrapped/Privacy'),
+        type: 'POST',
+        data: JSON.stringify({ opted_out: next }),
+        contentType: 'application/json',
+        dataType: 'json',
+      }).then((res) => {
+        optedOut = Boolean(res && res.opted_out);
+        paintPrivacyBtn();
+        return api.ajax({ url: api.getUrl('Wrapped/Stats'), type: 'GET', dataType: 'json' });
+      }).then((fresh) => {
+        if (fresh && fresh.server && window.__WRAPPED_API__) {
+          if (typeof fresh.meta?.viewer_opted_out === 'boolean') {
+            optedOut = fresh.meta.viewer_opted_out;
+            paintPrivacyBtn();
+          }
+          window.__WRAPPED_API__.reload(fresh);
+        }
+      }).catch(() => {
+        paintPrivacyBtn();
+      }).finally(() => {
+        privacyBtn.disabled = false;
+      });
+    });
+  }
+
+  Promise.all([
+    api.ajax({ url: api.getUrl('Wrapped/Stats'), type: 'GET', dataType: 'json' }),
+    api.getCurrentUser ? api.getCurrentUser().catch(() => null) : Promise.resolve(null),
+  ]).then(([data, me]) => {
+    document.querySelector('[role="alert"]')?.remove();
+    if (!data || !data.server) {
+      showMsg((data && data.message) || 'No Jellyreel stats yet.');
+      return;
+    }
+    const name = me && (me.Name || me.name);
+    window.__WRAPPED_USER__ = name || '';
+    if (typeof data.meta?.viewer_opted_out === 'boolean') {
+      optedOut = data.meta.viewer_opted_out;
+      paintPrivacyBtn();
+    }
+    window.__startWrapped(data);
+  }).catch(() => {
+    document.querySelector('[role="alert"]')?.remove();
+    showMsg('Could not load Jellyreel. Reload and try again.');
+  });
+})();
+</script>
+</body>
+</html>

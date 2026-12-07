@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Jellyreel</title>
+</head>
+<body>
+<div id="wrappedConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="wrappedConfigForm">
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label>
+                        <input id="wrappedEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Enable Jellyreel</span>
+                    </label>
+                    <div class="fieldDescription">Turns Jellyreel on or off across the server. When off, the home banner and menu link are hidden.</div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="wrappedSeason">Year / Season</label>
+                    <select id="wrappedSeason" is="emby-select"></select>
+                    <div class="fieldDescription">Choose which year or date window Jellyreel covers.</div>
+                </div>
+                <div id="wrappedCustomDates">
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="wrappedStart">First day (yyyy-MM-dd)</label>
+                        <input id="wrappedStart" is="emby-input" autocomplete="off" placeholder="start of this year" />
+                        <div class="fieldDescription">Empty uses 1 January of the current year, in the server's time zone.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="wrappedEnd">Last day (yyyy-MM-dd)</label>
+                        <input id="wrappedEnd" is="emby-input" autocomplete="off" placeholder="today" />
+                        <div class="fieldDescription">Empty uses today in the server's time zone.</div>
+                    </div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="wrappedMin">Shortest play that counts (seconds)</label>
+                    <input id="wrappedMin" is="emby-input" type="number" min="1" autocomplete="off" />
+                    <div class="fieldDescription">Plays shorter than this are dropped. Default 60.</div>
+                </div>
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="wrappedMax">Cap a single play at (hours)</label>
+                    <input id="wrappedMax" is="emby-input" type="number" min="1" autocomplete="off" />
+                    <div class="fieldDescription">Default 4. A sleep timer left running is not a 12-hour movie.</div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="wrappedLong">Plays longer than the cap</label>
+                    <select id="wrappedLong" is="emby-select">
+                        <option value="cap">Count them as the cap</option>
+                        <option value="drop">Drop them</option>
+                    </select>
+                </div>
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label>
+                        <input id="wrappedBackfill" type="checkbox" is="emby-checkbox" />
+                        <span>Backfill from the activity log</span>
+                    </label>
+                    <div class="fieldDescription">Adds plays that started before Playback Reporting's first row. Pauses count in those lengths.</div>
+                </div>
+                <div class="selectContainer">
+                    <label class="selectLabel" for="wrappedUserVisibility">Other users in server stats</label>
+                    <select id="wrappedUserVisibility" is="emby-select">
+                        <option value="hide">Hide other users (recommended)</option>
+                        <option value="anonymize">Anonymize other users (Viewer 1, Viewer 2, ...)</option>
+                        <option value="show">Show usernames</option>
+                    </select>
+                    <div class="fieldDescription">Controls whether viewers can see each other's names and habits in the server deck and Watch Twins. Users who opt out are always excluded.</div>
+                </div>
+                <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                    <span>Save</span>
+                </button>
+            </form>
+        </div>
+    </div>
+    <script>
+        (function () {
+            var pluginId = 'c42d2e05-46d2-456f-bbc8-195effcba2e5';
+
+            function field(id) { return document.getElementById(id); }
+
+            function populateSeasonOptions(selected) {
+                var select = field('wrappedSeason');
+                var thisYear = new Date().getFullYear();
+                var opts = [
+                    ['current', 'Current year (' + thisYear + ', Jan 1 – today)'],
+                    ['last', 'Last year (' + (thisYear - 1) + ', full year)'],
+                ];
+                for (var y = thisYear; y >= thisYear - 4; y--) {
+                    opts.push([String(y), String(y) + ' (full year)']);
+                }
+                opts.push(['all', 'All time (entire history)']);
+                opts.push(['custom', 'Custom date range']);
+
+                if (selected && !opts.some(function (o) { return o[0] === selected; })) {
+                    opts.splice(2, 0, [selected, selected + ' (full year)']);
+                }
+
+                select.innerHTML = '';
+                opts.forEach(function (pair) {
+                    var opt = document.createElement('option');
+                    opt.value = pair[0];
+                    opt.textContent = pair[1];
+                    select.appendChild(opt);
+                });
+            }
+
+            function syncCustomDates() {
+                var custom = field('wrappedSeason').value === 'custom';
+                field('wrappedCustomDates').style.display = custom ? '' : 'none';
+            }
+
+            field('wrappedSeason').addEventListener('change', syncCustomDates);
+
+            function load(config) {
+                var enabled = config.Enabled !== undefined ? config.Enabled : config.enabled;
+                field('wrappedEnabled').checked = enabled === undefined ? true : Boolean(enabled);
+
+                var start = config.StartDate || config.startDate || '';
+                var end = config.EndDate || config.endDate || '';
+                var season = String(config.Season || config.season || '').trim().toLowerCase();
+                if (!season) {
+                    season = (start || end) ? 'custom' : 'current';
+                }
+                populateSeasonOptions(season);
+                field('wrappedSeason').value = season;
+                field('wrappedStart').value = start;
+                field('wrappedEnd').value = end;
+                syncCustomDates();
+
+                field('wrappedMin').value = config.MinSeconds || config.minSeconds || 60;
+                field('wrappedMax').value = config.MaxHours || config.maxHours || 4;
+                var longPlays = (config.LongPlays || config.longPlays || 'cap').toLowerCase();
+                field('wrappedLong').value = longPlays === 'drop' ? 'drop' : 'cap';
+                var backfill = config.BackfillActivityLog || config.backfillActivityLog || 'yes';
+                field('wrappedBackfill').checked = String(backfill).toLowerCase() !== 'no';
+                var visibility = String(config.ServerUserVisibility || config.serverUserVisibility || 'hide').toLowerCase();
+                field('wrappedUserVisibility').value = (visibility === 'show' || visibility === 'anonymize' || visibility === 'anonymise')
+                    ? (visibility === 'anonymise' ? 'anonymize' : visibility)
+                    : 'hide';
+            }
+
+            document.getElementById('wrappedConfigPage').addEventListener('pageshow', function () {
+                ApiClient.getPluginConfiguration(pluginId).then(load);
+            });
+
+            document.getElementById('wrappedConfigForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    config.Enabled = field('wrappedEnabled').checked;
+                    config.Season = field('wrappedSeason').value;
+                    config.StartDate = field('wrappedStart').value.trim();
+                    config.EndDate = field('wrappedEnd').value.trim();
+                    config.MinSeconds = parseInt(field('wrappedMin').value, 10) || 60;
+                    config.MaxHours = parseInt(field('wrappedMax').value, 10) || 4;
+                    config.LongPlays = field('wrappedLong').value;
+                    config.BackfillActivityLog = field('wrappedBackfill').checked ? 'yes' : 'no';
+                    config.ServerUserVisibility = field('wrappedUserVisibility').value;
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

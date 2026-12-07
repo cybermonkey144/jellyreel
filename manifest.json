@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "c42d2e05-46d2-456f-bbc8-195effcba2e5",
+    "name": "Jellyreel",
+    "overview": "Wrapped for your movies and shows.",
+    "description": "Jellyreel: Wrapped for your movies and shows. A year in review plugin for Jellyfin, built from Playback Reporting and the activity log.",
+    "owner": "cybermonkey144",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.2.0.0",
+        "changelog": "First release as Jellyreel. Day boundaries now follow the server's time zone.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/cybermonkey144/jellyreel/releases/download/v0.2.0.0/jellyreel_0.2.0.0.zip",
+        "checksum": "17ad6223149595586fb7b400bdb95ab4",
+        "timestamp": "2026-12-07T11:38:26Z"
+      }
+    ]
+  }
+]
