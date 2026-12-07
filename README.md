@@ -4,7 +4,7 @@
 
 Jellyreel builds an animated recap of what each signed-in user watched, plus a server-wide recap, from your own server's playback history.
 
-Requires **Jellyfin 12.4** and the **Playback Reporting** plugin.
+Requires **Jellyfin 10.11 or later** and the **Playback Reporting** plugin. The catalog offers the build that matches your server.
 
 ## Install
 
@@ -36,9 +36,10 @@ Statistics are computed on your server. Two things reach outside it:
 Needs Docker, `zip` and Python 3.
 
 ```bash
-./build.sh                        # DLL into dev/plugin/
+./build.sh                        # Jellyfin 12.4 DLL into dev/plugin/
+./build.sh 10.11                  # Jellyfin 10.11 DLL into dev/plugin-10.11/
 docker compose up -d              # test server on http://localhost:8097
-./package.sh                      # release zip in dist/
+./package.sh                      # both release zips in dist/
 ```
 
 ## License

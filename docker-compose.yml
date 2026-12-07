@@ -8,4 +8,4 @@ services:
       - ./dev/config:/config
       - ./dev/cache:/cache
       - ./dev/media:/media:ro
-      - ./dev/plugin:/config/plugins/Jellyreel_0.2.0.0
+      - ./dev/plugin:/config/plugins/Jellyreel_0.3.1.0

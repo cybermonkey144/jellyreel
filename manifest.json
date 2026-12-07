@@ -8,6 +8,22 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.3.1.0",
+        "changelog": "Jellyreel now shows next to Home and Favorites in the classic web layout.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/cybermonkey144/jellyreel/release/jellyreel_0.3.1.0.zip",
+        "checksum": "53a6ae955eaf29592ffc7e039dc817be",
+        "timestamp": "2026-12-07T19:04:34Z"
+      },
+      {
+        "version": "0.3.0.0",
+        "changelog": "Adds support for Jellyfin 10.11 up to 12.3. Jellyreel now shows next to Home and Favorites in the classic web layout.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/cybermonkey144/jellyreel/release/jellyreel_0.3.0.0.zip",
+        "checksum": "02250320340f6a6607490cccc3420a00",
+        "timestamp": "2026-12-07T19:04:34Z"
+      },
+      {
         "version": "0.2.0.0",
         "changelog": "First release as Jellyreel. Day boundaries now follow the server's time zone.",
         "targetAbi": "12.4.0.0",

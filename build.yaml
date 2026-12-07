@@ -1,6 +1,6 @@
 name: "Jellyreel"
 guid: "c42d2e05-46d2-456f-bbc8-195effcba2e5"
-version: "0.2.0.0"
+version: "0.3.1.0"
 targetAbi: "12.4.0.0"
 framework: "net10.0"
 owner: "cybermonkey144"
@@ -11,4 +11,4 @@ category: "General"
 artifacts:
   - "Jellyfin.Plugin.Jellyreel.dll"
 changelog: >
-  First release as Jellyreel. Day boundaries now follow the server's time zone.
+  Jellyreel now shows next to Home and Favorites in the classic web layout.

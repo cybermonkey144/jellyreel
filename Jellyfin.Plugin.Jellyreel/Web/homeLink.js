@@ -16,6 +16,7 @@
       slot.insertBefore(link, slot.firstChild);
     }
     ensureAppMenu();
+    ensureHeaderTab();
     ensureBanner();
     refreshPills();
   }
@@ -47,14 +48,15 @@
       + "background:linear-gradient(#181818,#181818) padding-box,linear-gradient(90deg,#d4ff33,#ff2e88) border-box !important;"
       + "color:#fff !important;font-weight:600 !important;margin:6px 10px !important;width:auto !important}"
       + ".wrapped-pill svg,.wrapped-pill .navMenuOptionIcon{color:#d4ff33 !important;fill:#d4ff33 !important}"
-      + ".wrapped-pill .navMenuOptionText,.wrapped-pill .MuiListItemText-primary{font-weight:600 !important}";
+      + ".wrapped-pill .navMenuOptionText,.wrapped-pill .MuiListItemText-primary{font-weight:600 !important}"
+      + "#wrappedTabLink.wrapped-pill{padding:.5em 1em !important;margin:0 10px !important}";
     document.head.appendChild(style);
   }
 
   function refreshPills() {
     if (!bannerSeen()) return;
     ensurePillStyle();
-    ["wrappedHomeLink", "wrappedMuiLink"].forEach(function (id) {
+    ["wrappedHomeLink", "wrappedMuiLink", "wrappedTabLink"].forEach(function (id) {
       var link = document.getElementById(id);
       if (!link || link.classList.contains("wrapped-pill")) return;
       link.classList.add("wrapped-pill");
@@ -113,6 +115,36 @@
     target.insertAdjacentElement(placeAfter ? "afterend" : "beforebegin", node);
   }
 
+  function onHomePage() {
+    return /^#\/?home(\.html)?(\?|$)/.test(location.hash);
+  }
+
+  // The classic header (the 10.11 desktop default) has Home and Favorites as tab buttons, not MUI links.
+  // The entry deliberately lacks .emby-tab-button so Jellyfin does not treat it as a third tab.
+  function ensureHeaderTab() {
+    var existing = document.getElementById("wrappedTabLink");
+    var slider = document.querySelector(".headerTabs .emby-tabs-slider");
+    var tab = slider && slider.querySelector('.emby-tab-button[data-index="1"]');
+    // Library pages reuse this header for their own tabs.
+    if (!onHomePage() || !tab) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing && existing.parentNode === slider) return;
+    if (!isVisible(tab)) return;
+    if (existing) existing.remove();
+    var from = window.getComputedStyle(tab);
+    var link = document.createElement("button");
+    link.type = "button";
+    link.id = "wrappedTabLink";
+    link.textContent = "Jellyreel";
+    link.style.cssText = "background:none;border:0;cursor:pointer;vertical-align:middle;";
+    ["color", "fontFamily", "fontSize", "fontWeight", "lineHeight", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"]
+      .forEach(function (prop) { link.style[prop] = from[prop]; });
+    link.addEventListener("click", openWrapped);
+    slider.appendChild(link);
+  }
+
   function hideJellyfinChrome() {
     if (!document.getElementById("wrappedHomeHideStyle")) {
       var style = document.createElement("style");
@@ -143,7 +175,7 @@
 
   function ensureBanner() {
     if (bannerSeen() || document.getElementById(bannerId)) return;
-    if (!/^#\/?home(\.html)?(\?|$)/.test(location.hash)) return;
+    if (!onHomePage()) return;
     var sections = document.querySelectorAll(".homeSectionsContainer");
     var container = null;
     for (var i = 0; i < sections.length; i++) {

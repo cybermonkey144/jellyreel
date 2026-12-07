@@ -10,7 +10,7 @@ namespace Jellyfin.Plugin.Jellyreel.Data;
 
 /// <summary>
 /// Reads Playback Reporting's <c>playback_reporting.db</c> (table <c>PlaybackActivity</c>).
-/// The driver is the <c>Microsoft.Data.Sqlite</c> 10.0.14 that Jellyfin 12.4 already loads,
+/// The driver is the <c>Microsoft.Data.Sqlite</c> that Jellyfin already loads,
 /// resolved from the host, so this plugin does not ship a second SQLite native library.
 /// </summary>
 internal static class PlaybackReportingStore
