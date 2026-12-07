@@ -11,7 +11,7 @@
         "version": "0.2.0.0",
         "changelog": "First release as Jellyreel. Day boundaries now follow the server's time zone.",
         "targetAbi": "12.4.0.0",
-        "sourceUrl": "https://github.com/cybermonkey144/jellyreel/releases/download/v0.2.0.0/jellyreel_0.2.0.0.zip",
+        "sourceUrl": "https://raw.githubusercontent.com/cybermonkey144/jellyreel/release/jellyreel_0.2.0.0.zip",
         "checksum": "17ad6223149595586fb7b400bdb95ab4",
         "timestamp": "2026-12-07T11:38:26Z"
       }
